@@ -13,6 +13,6 @@
 ../rtl/core_rv32i.v
 ../rtl/memory_decoder.v
 ../rtl/ram_read_latency_adapter.v
-../rtl/bus_arbiter.sv
-../rtl/dual_port_ram.sv
+../rtl/bus_arbiter.v
+../rtl/dual_port_ram.v
 ../rtl/riscv_subsystem.v
