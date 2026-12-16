@@ -24,13 +24,15 @@ As setas indicam quem inicia o acesso. Nas leituras, o dado volta pelo mesmo cam
 
 | Instância | Módulo | Arquivo | Tipo |
 |---|---|---|---|
-| Topo | `memory_front_end` | `rtl/memory_front_end.sv` | Estrutural |
+| Topo | `memory_front_end` | `rtl/memory_front_end.v` | Estrutural |
 | `u_decoder` | `memory_decoder` | `rtl/memory_decoder.v` | Combinacional |
 | `u_rd_latency` | `ram_read_latency_adapter` | `rtl/ram_read_latency_adapter.v` | Sequencial (1 bit) |
-| `u_arbiter` | `bus_arbiter` | `rtl/bus_arbiter.sv` | Combinacional |
+| `u_arbiter` | `bus_arbiter` | `rtl/memory_ram/bus_arbiter.v` | Combinacional |
 | `u_dma` | `dma_controller` | `rtl/dma/*.sv` | Sequencial |
 
-`memory_decoder`, `bus_arbiter` e `ram_read_latency_adapter` vieram sem alterações da branch `feat/core_integrado_parcial`.
+`memory_decoder` e `ram_read_latency_adapter` vieram sem alterações da branch `feat/core_integrado_parcial`. O `bus_arbiter` é idêntico ao da `develop`.
+
+Os arquivos do front-end e seus testbenches são em Verilog-2001. Só o DMA está em arquivos `.sv`.
 
 ## Fluxo de uma multiplicação
 
@@ -161,7 +163,7 @@ Requer Icarus Verilog. O script termina com erro se algum teste falhar e gera a 
 | `tb_memory_decoder` | Limites das faixas, repouso, endereço inválido e estímulos aleatórios |
 | `tb_memory_front_end` | Com o DMA real: byte-enable, latência de leitura, MMIO com espera, DMA nos dois sentidos, core em paralelo, erro AXI e conflito de escrita |
 
-O `tb_bus_arbiter` está nas branches `feat/RAM_memory` e `feat/core_integrado_parcial`.
+O árbitro tem testbench próprio na `develop`, em `tb/memory_ram/tb_bus_arbiter.sv`.
 
 ## Pontos de atenção na integração
 
