@@ -5,3 +5,5 @@ __pycache__/
 *.so
 sim/out/
 xcelium.d/
+libs/
+build/
