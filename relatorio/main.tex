@@ -1,0 +1,446 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{url}
+\def\UrlBreaks{\do\/\do-\do.}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, calc, backgrounds}
+
+\renewcommand{\IEEEkeywordsname}{Palavras-chave}
+
+\begin{document}
+
+\title{Projeto, Implementa\c{c}\~ao RTL e Verifica\c{c}\~ao em M\'ultiplos N\'iveis de um SoC RISC-V RV32I com Controlador DMA e Matriz Sist\'olica Parametriz\'avel}
+
+\author{
+\IEEEauthorblockN{
+  [Nome Completo do Autor 1]\IEEEauthorrefmark{1},
+  [Nome Completo do Autor 2]\IEEEauthorrefmark{1},
+  [Nome Completo do Autor 3]\IEEEauthorrefmark{1},\\{}
+  [Nome Completo do Autor 4]\IEEEauthorrefmark{1} e
+  [Nome Completo do Autor 5]\IEEEauthorrefmark{1}
+}
+\IEEEauthorblockA{\IEEEauthorrefmark{1}[Institui\c{c}\~ao / Programa -- ex.: CEPEDI / CI Digital], [Cidade, Estado, Pa\'is]\\
+E-mails: [autor1@email.com], [autor2@email.com], [autor3@email.com],\\{}
+[autor4@email.com], [autor5@email.com]}
+}
+
+\maketitle
+
+\begin{abstract}
+Este artigo apresenta a especifica\c{c}\~ao microarquitetural, a implementa\c{c}\~ao em n\'ivel de transfer\^encia de registradores (RTL) e a estrat\'egia de verifica\c{c}\~ao em m\'ultiplos n\'iveis de um Sistema em Chip (SoC) aut\^onomo voltado \`a acelera\c{c}\~ao de multiplica\c{c}\~ao matricial densa ($C = A \times B$). A arquitetura integra um processador RISC-V RV32I com extens\~ao Zicsr em \textit{pipeline} de cinco est\'agios e arquitetura Harvard, uma mem\'oria RAM \textit{True Dual-Port} de 64~KB compartilhada, um subsistema de interconex\~ao com decodificador de endere\c{c}os, adaptador de lat\^encia de leitura, \'arbitro combinacional de barramento e controlador de Acesso Direto \`a Mem\'oria (DMA) gen\'erico, al\'em de um coprocessador de matriz sist\'olica \textit{Output-Stationary} parametriz\'avel ($2\times2$, $4\times4$ e $8\times8$) com interface AMBA AXI4-Lite. O processador configura a opera\c{c}\~ao por registradores mapeados em mem\'oria (MMIO) e trata a interrup\c{c}\~ao externa de t\'ermino, mantendo-se livre enquanto DMA e malha realizam transfer\^encias e c\'alculos de forma aut\^onoma. Simula\c{c}\~oes funcionais RTL comprovam a corretude do SoC completo em 119, 367 e 1.343 ciclos para malhas $2\times2$, $4\times4$ e $8\times8$, respectivamente. Em paralelo, estrutura-se uma metodologia de verifica\c{c}\~ao modular em TLM+UVM~1.2 acoplada a modelos de refer\^encia em Python via DPI-C e um fluxo parametrizado de s\'intese l\'ogica em 45~nm a 100~MHz.
+\end{abstract}
+
+\begin{IEEEkeywords}
+RISC-V, RV32I, Matriz Sist\'olica, Controlador DMA, AXI4-Lite, RTL, Verifica\c{c}\~ao UVM, DPI-C, S\'intese L\'ogica.
+\end{IEEEkeywords}
+
+\section{Introdu\c{c}\~ao}
+
+A multiplica\c{c}\~ao geral de matrizes (GEMM) constitui a opera\c{c}\~ao computacional dominante em algoritmos de aprendizado profundo, processamento digital de sinais e sistemas embarcados~\cite{chen2020survey,dsp1999architectures}. Em processadores escalares convencionais, o custo energ\'etico e a lat\^encia impostos pelas buscas sucessivas de instru\c{c}\~oes e pela baixa reutiliza\c{c}\~ao dos dados trazidos da mem\'oria limitam a vaz\~ao efetiva do sistema~\cite{chen2020survey,jouppi2017tpu}.
+
+Arquiteturas sist\'olicas~\cite{kung1982systolic} mitigam esse gargalo ao organizar uma malha bidimensional s\'incrona de elementos de processamento (PEs) interconectados localmente, na qual os operandos fluem entre c\'elulas vizinhas e s\~ao reutilizados m\'ultiplas vezes antes do retorno \`a mem\'oria~\cite{dsp1999architectures,chen2017eyeriss}. Essa organiza\c{c}\~ao tornou-se padr\~ao em aceleradores comerciais e acad\^emicos~\cite{jouppi2017tpu,genc2021gemmini,kalagi2026fpga}. Em sistemas heterog\^eneos baseados na arquitetura aberta RISC-V~\cite{asanovic2014riscv}, a exposi\c{c}\~ao do acelerador por registradores mapeados em mem\'oria (MMIO) preserva total compatibilidade com cadeias de compila\c{c}\~ao padr\~ao sem exigir extens\~oes propriet\'arias no conjunto de instru\c{c}\~oes~\cite{kalagi2026fpga}.
+
+Para que o ganho espacial da malha n\~ao seja neutralizado pela sobrecarga de software na movimenta\c{c}\~ao elemento a elemento, \'e essencial delegar as transfer\^encias a um controlador de Acesso Direto \`a Mem\'oria (DMA) aut\^onomo acoplado a uma mem\'oria compartilhada de porta dupla e a um barramento padronizado como o AMBA AXI4-Lite~\cite{xilinx2017axi,kalagi2026fpga}. Desse modo, busca de operandos, computa\c{c}\~ao matricial e grava\c{c}\~ao dos resultados ocorrem sem bloqueio cont\'inuo da CPU.
+
+Este relat\'orio consolida a especifica\c{c}\~ao microarquitetural, a implementa\c{c}\~ao RTL sintetiz\'avel, o plano de verifica\c{c}\~ao em m\'ultiplos n\'iveis (RTL direto e TLM+UVM) e a infraestrutura de s\'intese l\'ogica do SoC \texttt{soc\_top}. Os principais diferenciais da solu\c{c}\~ao s\~ao: (i) desacoplamento completo entre um DMA gen\'erico comandado por descritores e a l\'ogica matricial do coprocessador; (ii) alinhamento temporal (\textit{skewing}) e drenagem sist\'olica integrados em hardware; (iii) sinaliza\c{c}\~ao de interrup\c{c}\~ao estritamente ap\'os a efetiva grava\c{c}\~ao da matriz resultante na RAM; e (iv) verifica\c{c}\~ao hier\'arquica com modelos de refer\^encia em Python via DPI-C e agentes UVM reutiliz\'aveis entre os n\'iveis de bloco e subsistema.
+
+\section{Especifica\c{c}\~ao e Arquitetura Global do SoC}
+
+De acordo com os requisitos de projeto, o sistema deve executar a multiplica\c{c}\~ao alg\'ebrica $C = A \times B$ de forma aut\^onoma ap\'os o disparo pelo software, suportar parametriza\c{c}\~ao da malha sist\'olica em tempo de elabora\c{c}\~ao ($2\times2$, $4\times4$ e $8\times8$), garantir integridade em acessos concorrentes \`a mem\'oria compartilhada e sinalizar o t\'ermino tanto por registrador de estado quanto por interrup\c{c}\~ao externa.
+
+O m\'odulo de topo (\texttt{soc\_top}) \'e puramente estrutural, expondo externamente apenas rel\'ogio e \textit{reset} ativo baixo. Conforme mostra a Fig.~\ref{fig:soc_top}, o sistema interconecta cinco blocos principais: o processador \texttt{core\_rv32i}, a mem\'oria de instru\c{c}\~oes (\texttt{imem}), o subsistema \texttt{memory\_front\_end}, a mem\'oria de dados compartilhada (\texttt{dual\_port\_ram}) e o acelerador \texttt{systolic\_coprocessor}.
+
+\begin{figure}[!t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+    blk/.style={draw, rounded corners=2pt, fill=blue!6, minimum width=2.5cm, minimum height=1.1cm, align=center, font=\scriptsize\sffamily},
+    mem/.style={draw, rounded corners=2pt, fill=orange!10, minimum width=2.2cm, minimum height=1.1cm, align=center, font=\scriptsize\sffamily},
+    cop/.style={draw, rounded corners=2pt, fill=green!8, minimum width=2.7cm, minimum height=1.35cm, align=center, font=\scriptsize\sffamily},
+    arr/.style={-{Stealth[length=2mm]}, semithick},
+    biarr/.style={{Stealth[length=2mm]}-{Stealth[length=2mm]}, semithick},
+    lbl/.style={font=\tiny\sffamily, fill=white, inner sep=1.2pt}
+]
+    \node[mem] (imem) {\textbf{imem}\\16 KB (Harvard)};
+    \node[blk, right=1.5cm of imem] (core) {\textbf{core\_rv32i}\\Pipeline 5 est.};
+    \node[blk, below=1.2cm of core, minimum width=3.0cm, minimum height=1.5cm] (mfe) {\textbf{memory\_front\_end}\\Decoder + Arbiter +\\Latency + DMA};
+    \node[mem, below=1.2cm of imem] (dmem) {\textbf{dual\_port\_ram}\\64 KB True DP};
+    \node[cop, right=2.3cm of mfe] (cop) {\textbf{systolic\_coprocessor}\\Malha $N\times N$ + Skew +\\OutBuf + AXI Slave};
+
+    \draw[biarr] (imem) -- node[above, lbl] {Instru\c{c}\~oes} (core);
+    \draw[biarr] (core) -- node[right, lbl] {Dados / MMIO} (mfe);
+    \draw[biarr] ($(mfe.west)+(0,0.28)$) -- node[above, lbl] {Porta A (Core)} ($(dmem.east)+(0,0.28)$);
+    \draw[biarr] ($(mfe.west)+(0,-0.28)$) -- node[below, lbl] {Porta B (DMA)} ($(dmem.east)+(0,-0.28)$);
+
+    \draw[arr] ($(mfe.east)+(0,0.44)$) -- node[above, lbl] {MMIO (Core)} ($(cop.west)+(0,0.44)$);
+    \draw[arr] ($(cop.west)+(0,0.0)$) -- node[above, lbl] {Cfg DMA} ($(mfe.east)+(0,0.0)$);
+    \draw[biarr] ($(mfe.east)+(0,-0.44)$) -- node[below, lbl] {AXI4-Lite} ($(cop.west)+(0,-0.44)$);
+
+    \draw[arr, red!70!black] (cop.north) |- node[pos=0.72, above, lbl, text=red!70!black] {Interrup\c{c}\~ao (IRQ)} (core.east);
+\end{tikzpicture}
+}
+\caption{Arquitetura global do SoC (\texttt{soc\_top}), destacando a separa\c{c}\~ao Harvard, as duas portas dedicadas da RAM e os canais de configura\c{c}\~ao e dados entre DMA e coprocessador.}
+\label{fig:soc_top}
+\end{figure}
+
+\subsection{Parametriza\c{c}\~ao e Mapa Global de Endere\c{c}os}
+
+Os par\^ametros de elabora\c{c}\~ao definidos no topo propagam-se uniformemente por toda a hierarquia, permitindo sintetizar diferentes dimens\~oes f\'isicas (\texttt{ARRAY\_SIZE} entre 2 e 8) e selecionar em tempo de s\'intese a pol\'itica de redu\c{c}\~ao do acumulador (\texttt{ROUND\_MODE} para truncamento ou arredondamento, associado a \texttt{SHIFT\_BITS} para escalonamento em ponto fixo). As larguras nominais de dados e endere\c{c}os s\~ao fixadas em 32~bits, com mem\'oria de instru\c{c}\~oes padr\~ao de 16~KB e mem\'oria de dados de 64~KB.
+
+A Tabela~\ref{tab:memory_map} sintetiza o mapa de endere\c{c}amento do sistema. Em regime normal de opera\c{c}\~ao: (1) o processador inicializa os CSRs de interrup\c{c}\~ao e grava os endere\c{c}os-base das matrizes $A$, $B$ e $C$ via MMIO; (2) ao receber o comando de in\'icio, o coprocessador assume o controle, comanda o DMA em tr\^es fases (carga de $A$, carga de $B$ e escrita final de $C$) e realiza a multiplica\c{c}\~ao na malha; (3) ap\'os a \'ultima palavra de $C$ ser gravada na RAM, a interrup\c{c}\~ao \'e ativada; e (4) a rotina de tratamento (ISR) limpa o sinalizador de conclus\~ao por escrita de~1 (\textit{Write-1-to-Clear}, W1C) e retorna ao programa principal.
+
+\begin{table}[!t]
+\centering
+\caption{Mapa Global de Endere\c{c}os do SoC (\texttt{soc\_top})}
+\label{tab:memory_map}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llcl@{}}
+\toprule
+\textbf{Espa\c{c}o} & \textbf{Faixa de Endere\c{c}os} & \textbf{Tamanho} & \textbf{Destino} \\
+\midrule
+Instru\c{c}\~oes (Harvard) & \texttt{0x0000\_0000}--\texttt{0x0000\_3FFF} & 16~KB & Mem\'oria de Instru\c{c}\~oes \\
+Dados -- RAM & \texttt{0x0000\_0000}--\texttt{0x0000\_FFFF} & 64~KB & RAM \textit{True Dual-Port} \\
+Dados -- MMIO Core & \texttt{0x1000\_0000}--\texttt{0x1000\_00FF} & 256~B & Registradores do Coprocessador \\
+Portas AXI4-Lite & \texttt{0x2000\_0000}--\texttt{0x2000\_0008} & 3 portas & \textit{Buffers} A, B e C \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Microarquitetura dos Subsistemas RTL}
+
+\subsection{Processador RISC-V RV32I (\texttt{core\_rv32i})}
+
+O processador implementa o conjunto base inteiro RV32I acrescido da extens\~ao \textit{Zicsr} e do modo privilegiado \textit{Machine Mode} para atendimento de interrup\c{c}\~oes externas. Adota-se arquitetura Harvard e um \textit{pipeline} cl\'assico de cinco est\'agios --- busca (\textit{IF}), decodifica\c{c}\~ao (\textit{ID}), execu\c{c}\~ao (\textit{EX}), acesso \`a mem\'oria (\textit{MEM}) e escrita de retorno (\textit{WB}) --- conforme ilustrado na Fig.~\ref{fig:core_pipe}.
+
+\begin{figure}[!t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+    stg/.style={draw, rounded corners=2pt, fill=blue!5, minimum width=1.45cm, minimum height=1.5cm, align=center, font=\scriptsize\sffamily},
+    reg/.style={draw, fill=gray!20, minimum width=0.22cm, minimum height=1.6cm},
+    ctl/.style={draw, rounded corners=2pt, fill=yellow!12, minimum height=0.6cm, align=center, font=\scriptsize\sffamily},
+    arr/.style={-{Stealth[length=1.8mm]}, semithick},
+    lbl/.style={font=\tiny\sffamily}
+]
+    \node[stg] (if) {\textbf{IF}\\PC / +4\\PC Mux};
+    \node[reg, right=0.28cm of if] (ifid) {};
+    \node[stg, right=0.28cm of ifid] (id) {\textbf{ID}\\Decodif.\\RegFile\\CSR};
+    \node[reg, right=0.28cm of id] (idex) {};
+    \node[stg, right=0.28cm of idex] (ex) {\textbf{EX}\\ALU\\Branch\\Fwd Mux};
+    \node[reg, right=0.28cm of ex] (exmem) {};
+    \node[stg, right=0.28cm of exmem] (mem) {\textbf{MEM}\\LSU\\(BE/Alinh.)};
+    \node[reg, right=0.28cm of mem] (memwb) {};
+    \node[stg, right=0.28cm of memwb] (wb) {\textbf{WB}\\WB Mux};
+
+    \node[above=0.05cm of ifid, lbl] {IF/ID};
+    \node[above=0.05cm of idex, lbl] {ID/EX};
+    \node[above=0.05cm of exmem, lbl] {EX/MEM};
+    \node[above=0.05cm of memwb, lbl] {MEM/WB};
+
+    \node[ctl, above=0.72cm of ex, minimum width=6.2cm] (haz) {Controle de Hazards: Load-Use (1 ciclo), Branch/Trap Flush (2 ciclos), Stall Global};
+    \node[ctl, below=0.72cm of ex, minimum width=3.4cm] (fwd) {Forwarding (EX/MEM e MEM/WB $\rightarrow$ EX)};
+
+    \draw[arr] (if) -- (ifid); \draw[arr] (ifid) -- (id);
+    \draw[arr] (id) -- (idex); \draw[arr] (idex) -- (ex);
+    \draw[arr] (ex) -- (exmem); \draw[arr] (exmem) -- (mem);
+    \draw[arr] (mem) -- (memwb); \draw[arr] (memwb) -- (wb);
+
+    \draw[arr, dashed] (exmem.south) -- ++(0,-0.25) -| ($(fwd.north)+(0.55,0)$);
+    \draw[arr, dashed] (memwb.south) -- ++(0,-0.45) -| ($(fwd.east)+(0.3,0)$) -- (fwd.east);
+    \draw[arr, dashed] (fwd.north) -- (ex.south);
+
+    \draw[arr, blue!70!black] (wb.south) -- ++(0,-1.35) -| node[pos=0.25, below, lbl] {Escrita no Banco de Registradores} (id.south);
+
+    \draw[arr, red!70!black] (haz.south -| if.north) -- (if.north);
+    \draw[arr, red!70!black] (haz.south -| ifid.north) -- ++(0,-0.4);
+    \draw[arr, red!70!black] (haz.south -| idex.north) -- ++(0,-0.4);
+    \draw[arr, red!70!black] (haz.south -| exmem.north) -- ++(0,-0.4);
+\end{tikzpicture}
+}
+\caption{Organiza\c{c}\~ao do \textit{pipeline} de cinco est\'agios do \texttt{core\_rv32i}, com unidades de encaminhamento de dados e controle centralizado de \textit{hazards}.}
+\label{fig:core_pipe}
+\end{figure}
+
+As depend\^encias estruturais, de dados e de controle s\~ao resolvidas por hardware dedicado:
+\begin{itemize}
+    \item \textbf{Encaminhamento e \textit{Load-Use}:} Depend\^encias \textit{Read-After-Write} s\~ao resolvidas por caminhos de \textit{forwarding} dos est\'agios \textit{MEM} e \textit{WB} para as entradas da ALU, complementados por \textit{bypass} interno (\textit{write-first}) no banco de 32 registradores. Leituras de mem\'oria seguidas imediatamente por instru\c{c}\~ao dependente inserem automaticamente uma bolha de 1~ciclo.
+    \item \textbf{Desvios, Interrup\c{c}\~oes e S\'intese:} Desvios condicionais e saltos incondicionais resolvidos em \textit{EX} descartam especulativamente os dois est\'agios anteriores (\textit{flush} s\'incrono, evitando m\'ultiplos \textit{resets} ass\'incronos incompat\'iveis com ferramentas de s\'intese ASIC). Quando o subsistema de mem\'oria sinaliza indisponibilidade, todo o \textit{pipeline} \'e congelado preservando os sinais do ciclo corrente.
+    \item \textbf{Mem\'oria de Instru\c{c}\~oes e Dados:} A busca em \texttt{imem} utiliza leitura combinacional no mesmo ciclo para garantir que a instru\c{c}\~ao inicial no endere\c{c}o zero seja executada logo ap\'os o \textit{reset}. A unidade de carga e armazenamento (\textit{LSU}) realiza alinhamento e extens\~ao de sinal/zero para acessos de byte, meia-palavra e palavra.
+\end{itemize}
+
+O suporte privilegiado implementa seis registradores CSR (\texttt{mstatus}, \texttt{mie}, \texttt{mtvec}, \texttt{mepc}, \texttt{mcause} e \texttt{mip}) e as instru\c{c}\~oes at\^omicas \texttt{CSRRW}, \texttt{CSRRS}, \texttt{CSRRWI}, \texttt{CSRRSI} e \texttt{MRET}. Ao atender uma interrup\c{c}\~ao externa sens\'ivel a n\'ivel, o n\'ucleo preserva o endere\c{c}o da instru\c{c}\~ao v\'alida mais antiga ainda n\~ao conclu\'ida, mascara novas interrup\c{c}\~oes e desvia para a ISR configurada em \texttt{mtvec}.
+
+\subsection{Subsistema de Mem\'oria e Controlador DMA}
+
+O \texttt{memory\_front\_end} encapsula quatro blocos respons\'aveis pelo tr\'afego de dados e arbitragem:
+\begin{itemize}
+    \item \textbf{Decodificador de Endere\c{c}os (\texttt{memory\_decoder}):} Bloco combinacional de lat\^encia zero que separa acessos do processador entre a faixa de 64~KB da RAM e o espa\c{c}o MMIO de 256~B do coprocessador. Endere\c{c}os fora do mapa geram indicador de erro de diagn\'ostico e respondem imediatamente como prontos com dado nulo, prevenindo travamentos do \textit{pipeline}.
+    \item \textbf{RAM Dual-Port e Adaptador de Lat\^encia:} A \texttt{dual\_port\_ram} oferece duas portas f\'isicas s\'incronas (\textit{read-first}, com m\'ascara independente por byte): Porta~A para o processador e Porta~B para o DMA. Como a leitura s\'incrona retorna o dado no ciclo seguinte \`a requisi\c{c}\~ao enquanto o n\'ucleo amostra na borda de pronto, um adaptador de 1~bit segura o processador por 1~ciclo adicional em leituras da RAM (2~ciclos totais por \textit{load}), mantendo escritas sem conflito em 1~ciclo.
+    \item \textbf{\'Arbitro de Barramento (\texttt{bus\_arbiter}):} Permite opera\c{c}\~ao paralela livre de penalidades sempre que as portas acessam palavras distintas ou realizam leituras simult\^aneas. Apenas no caso de escrita concorrente na mesma palavra de 32~bits, o \'arbitro concede prioridade fixa ao DMA (Porta~B) e aplica \textit{stall} de 1~ciclo ao processador (Porta~A), garantindo coer\^encia determin\'istica sem perda de escrita.
+\end{itemize}
+
+O \texttt{dma\_controller} foi concebido como um motor de transfer\^encia gen\'erico comandado por descritores, agn\'ostico \`as dimens\~oes das matrizes. Seus seis registradores (Tabela~\ref{tab:dma_regs}) configuram endere\c{c}o-base na RAM, endere\c{c}o-base AXI4-Lite, comprimento do bloco em palavras (at\'e $65.535$ palavras), dire\c{c}\~ao da transfer\^encia e modo de incremento do endere\c{c}o AXI (fixo para portas estilo FIFO ou incremental em 4~bytes).
+
+\begin{table}[!t]
+\centering
+\caption{Mapa de Registradores do Controlador DMA (\texttt{dma\_regs})}
+\label{tab:dma_regs}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}ccll@{}}
+\toprule
+\textbf{Offset} & \textbf{Nome} & \textbf{Acesso} & \textbf{Campos / Descri\c{c}\~ao} \\
+\midrule
+\texttt{0x00} & \texttt{CTRL}     & R/W   & In\'icio (\texttt{START}), Dire\c{c}\~ao (\texttt{DIR}), \texttt{AXI\_INC}, \texttt{SOFT\_RST} \\
+\texttt{0x04} & \texttt{STATUS}   & R/W1C & Ocupado (\texttt{BUSY}), Conclu\'ido (\texttt{DONE}), Erro (\texttt{ERR}) \\
+\texttt{0x08} & \texttt{MEM\_ADDR} & R/W  & Endere\c{c}o inicial na Dual-Port RAM (bytes) \\
+\texttt{0x0C} & \texttt{AXI\_ADDR} & R/W  & Endere\c{c}o inicial no barramento AXI4-Lite \\
+\texttt{0x10} & \texttt{XFER\_LEN} & R/W  & N\'umero de palavras de 32~bits a transferir \\
+\texttt{0x14} & \texttt{XFER\_CNT} & R/O  & Contagem em tempo real de palavras transferidas \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+A m\'aquina de estados finitos do DMA (\texttt{dma\_fsm}, Fig.~\ref{fig:dma_fsm}) coordena sete estados para movimenta\c{c}\~ao bidirecional palavra a palavra entre o adaptador de mem\'oria s\'incrona e o mestre AXI4-Lite completo (canais \texttt{AW}, \texttt{W}, \texttt{B}, \texttt{AR} e \texttt{R} com verifica\c{c}\~ao de respostas de erro). Caso ocorra falha de protocolo AXI ou bloco nulo, a FSM transita diretamente para o estado de conclus\~ao sinalizando \texttt{DONE} e, em erro, \texttt{ERR}.
+
+\begin{figure}[!t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+    st/.style={draw, rounded corners=4pt, fill=blue!6, minimum width=2.15cm, minimum height=0.6cm, align=center, font=\scriptsize\ttfamily},
+    arr/.style={-{Stealth[length=1.8mm]}, semithick},
+    err/.style={-{Stealth[length=1.8mm]}, semithick, red!75!black, dashed},
+    lbl/.style={font=\tiny\sffamily, fill=white, inner sep=1.2pt}
+]
+    \node[st] (idle) at (0, 0)     {S\_IDLE};
+    \node[st] (mrd)  at (-2.5,-1.3) {S\_MEM\_READ};
+    \node[st] (awr)  at (-2.5,-2.5) {S\_AXI\_WRITE};
+    \node[st] (ard)  at ( 2.5,-1.3) {S\_AXI\_READ};
+    \node[st] (mwr)  at ( 2.5,-2.5) {S\_MEM\_WRITE};
+    \node[st] (next) at ( 0,  -3.7) {S\_NEXT\_WORD};
+    \node[st] (done) at ( 0,  -5.0) {S\_DONE\_STATE};
+
+    % Saidas de IDLE
+    \draw[arr] (idle.west) -| node[pos=0.78, left, lbl] {START, DIR=0} (mrd.north);
+    \draw[arr] (idle.east) -| node[pos=0.78, right, lbl] {START, DIR=1} (ard.north);
+
+    % Fluxo DIR=0 e DIR=1
+    \draw[arr] (mrd.south) -- node[right, lbl] {RAM pronta} (awr.north);
+    \draw[arr] (ard.south) -- node[left, lbl] {AXI OK} (mwr.north);
+    \draw[arr] (awr.east) -| node[pos=0.25, above, lbl] {AXI OK} ($(next.north)+(-0.55,0)$);
+    \draw[arr] (mwr.west) -| node[pos=0.25, above, lbl] {RAM pronta} ($(next.north)+(0.55,0)$);
+
+    % Conclusao
+    \draw[arr] (next.south) -- node[right, lbl] {\'ultima palavra} (done.north);
+
+    % Lacos externos (!last) sem cruzar nos
+    \draw[arr] (next.west) -- node[midway, below, lbl] {falta palavra (DIR=0)} (-4.1,-3.7) |- (mrd.west);
+    \draw[arr] (next.east) -- node[midway, below, lbl] {falta palavra (DIR=1)} ( 4.1,-3.7) |- (ard.east);
+
+    % Caminhos de erro AXI
+    \draw[err] (awr.south) |- node[pos=0.42, left, lbl, text=red!75!black] {erro AXI} ($(done.west)+(0,0.1)$);
+    \draw[err] ($(ard.east)+(0,-0.12)$) -- (4.75,-1.42) |- node[pos=0.25, right, lbl, text=red!75!black] {erro AXI} ($(done.east)+(0,0.1)$);
+
+    % Bloco nulo (XFER_LEN=0) e retorno a IDLE
+    \draw[arr] ($(idle.east)+(0,-0.12)$) -- node[pos=0.65, above, lbl] {XFER\_LEN=0} (6.0,-0.12) |- ($(done.east)+(0,-0.12)$);
+    \draw[arr] (done.south) -- (0,-5.6) -| (-5.1,0.12) -- ($(idle.west)+(0,0.12)$);
+\end{tikzpicture}
+}
+\caption{M\'aquina de estados finitos de 7 estados (\texttt{dma\_fsm}) para transfer\^encias bidirecionais entre a RAM e o barramento AXI4-Lite.}
+\label{fig:dma_fsm}
+\end{figure}
+
+\subsection{Coprocessador de Matriz Sist\'olica (\texttt{systolic\_coprocessor})}
+
+O acelerador implementa o c\'alculo matricial $C = A \times B$ de dimens\~ao $N \times N$ sobre inteiros de 32~bits com sinal em ordem \textit{row-major}, utilizando a topologia \textit{Output-Stationary}. Essa escolha arquitetural mant\'em cada resultado parcial estacion\'ario no acumulador do respectivo PE, minimizando o tr\'afego de escrita intermedi\'aria~\cite{chen2020survey,kalagi2026fpga}.
+
+Internamente, o coprocessador integra: (i) um banco de registradores MMIO (\texttt{coproc\_regs}, Tabela~\ref{tab:coproc_regs}); (ii) uma m\'aquina de controle de 10 estados (\texttt{coproc\_fsm}) acoplada a um mestre de configura\c{c}\~ao do DMA (\texttt{coproc\_dma\_ctrl}), que programa e monitora as tr\^es fases aut\^onomas de transfer\^encia ($A \rightarrow \text{coproc}$, $B \rightarrow \text{coproc}$ e $\text{coproc} \rightarrow C$); (iii) um escravo AXI4-Lite mapeado em tr\^es portas fixas (\texttt{IN\_A}, \texttt{IN\_B} e \texttt{OUT\_C}), retornando erro de escravo (\texttt{SLVERR}) para acessos fora do mapa ou em dire\c{c}\~ao inv\'alida; (iv) \textit{buffers} de entrada com rede de alinhamento temporal (\textit{skewing}) autom\'atica; (v) a malha sist\'olica $N \times N$ (Fig.~\ref{fig:systolic_mesh}); e (vi) um \textit{buffer} de sa\'ida que reordena a drenagem em \textit{row-major} para leitura linear pelo DMA.
+
+\begin{table}[!t]
+\centering
+\caption{Registradores MMIO do Coprocessador (Base \texttt{0x1000\_0000})}
+\label{tab:coproc_regs}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}ccll@{}}
+\toprule
+\textbf{Offset} & \textbf{Nome} & \textbf{Acesso} & \textbf{Campos / Descri\c{c}\~ao} \\
+\midrule
+\texttt{0x00} & \texttt{CTRL}   & R/W   & \texttt{START} (auto-limpante), \texttt{IRQ\_EN}, \texttt{SOFT\_RST} \\
+\texttt{0x04} & \texttt{STATUS} & R/W1C & \texttt{BUSY} (R/O), \texttt{DONE} (W1C), \texttt{ERR} (W1C) \\
+\texttt{0x08}--\texttt{0x10} & \texttt{ADDR\_A/B/C} & R/W & Endere\c{c}os-base de $A$, $B$ e $C$ na RAM (alinhados) \\
+\texttt{0x14}--\texttt{0x1C} & \texttt{DIM\_M/N/K} & R/O & Dimens\~ao fixa elaborada (\texttt{ARRAY\_SIZE}) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+    pe/.style={draw, rounded corners=2pt, fill=green!7, minimum size=1.05cm, align=center, font=\scriptsize\sffamily},
+    arr/.style={-{Stealth[length=1.7mm]}, semithick},
+    carr/.style={-{Stealth[length=1.7mm]}, semithick, blue!75!black, dashed},
+    lbl/.style={font=\tiny\ttfamily}
+]
+    \foreach \i in {0,1,2} {
+        \foreach \j in {0,1,2} {
+            \node[pe] (pe\i\j) at (\j*1.75, -\i*1.55) {\textbf{PE(\i,\j)}\\$C_{\i,\j}$};
+        }
+    }
+    \foreach \i in {0,1,2} {
+        \draw[arr] ($(pe\i0.west)+(-1.05,0)$) node[left, lbl] {$A[\i][t-\i]$} -- (pe\i0.west);
+        \draw[arr] (pe\i0.east) -- node[above, lbl] {$a$} (pe\i1.west);
+        \draw[arr] (pe\i1.east) -- node[above, lbl] {$a$} (pe\i2.west);
+    }
+    \foreach \j in {0,1,2} {
+        \draw[arr] ($(pe0\j.north)+(0,0.75)$) node[above, lbl] {$B[t-\j][\j]$} -- (pe0\j.north);
+        \draw[arr] (pe0\j.south) -- node[left, lbl] {$b$} (pe1\j.north);
+        \draw[arr] (pe1\j.south) -- node[left, lbl] {$b$} (pe2\j.north);
+        \draw[carr] ($(pe0\j.south east)+(-0.22,0)$) -- ($(pe1\j.north east)+(-0.22,0)$);
+        \draw[carr] ($(pe1\j.south east)+(-0.22,0)$) -- ($(pe2\j.north east)+(-0.22,0)$);
+        \draw[carr] ($(pe2\j.south east)+(-0.22,0)$) -- ++(0,-0.65) node[below, lbl, text=blue!75!black] {c\_drain[\j]};
+    }
+\end{tikzpicture}
+}
+\caption{Topologia \textit{Output-Stationary} da malha sist\'olica (ilustrada para $3\times3$): propaga\c{c}\~ao horizontal de $A$, vertical de $B$ e drenagem vertical de $C$ em tracejado azul.}
+\label{fig:systolic_mesh}
+\end{figure}
+
+Durante a fase de computa\c{c}\~ao, o \textit{buffer} de entrada injeta a linha $i$ de $A$ e a coluna $j$ de $B$ defasadas de $i$ e $j$ ciclos, garantindo o encontro sincronizado de $A_{i,k}$ e $B_{k,j}$ em cada $\text{PE}(i,j)$ ao longo de exatamente $T_{\text{comp}} = 3N - 2$ ciclos. Em seguida, ocorre 1~ciclo de captura do resultado reduzido nos registradores de deslocamento e $N$~ciclos de drenagem vertical pela borda inferior da malha. Em compara\c{c}\~ao \`a multiplexa\c{c}\~ao direta ($N^2 : 1$) de todos os acumuladores para o barramento AXI, a drenagem sist\'olica reduz significativamente o \textit{fan-in} combinacional no caminho de leitura em configura\c{c}\~oes $8\times8$.
+
+No est\'agio aritm\'etico de cada PE, o produto de dois inteiros de 32~bits com sinal \'e estendido para um acumulador interno de largura $\max(2 \cdot \text{DW} + \lceil \log_2 N \rceil,\; \text{SHIFT} + \text{DW})$ bits (atingindo 67~bits para $N=8$), evitando \textit{overflow} em somas parciais sucessivas~\cite{dsp1999architectures,krishnan2026radix4,inayat2024factored}. A redu\c{c}\~ao final para 32~bits seleciona em elabora\c{c}\~ao, sem custo de hardware ocioso, truncamento direto ou arredondamento \textit{round-half-up}. Por fim, o sinal de interrup\c{c}\~ao para a CPU s\'o \'e ativado ap\'os o DMA confirmar a escrita completa de $C$ na RAM, eliminando condi\c{c}\~oes de corrida na leitura pela ISR. Para matrizes maiores que $N \times N$, a arquitetura suporta particionamento em blocos (\textit{tiling}) orquestrado em software por meio da atualiza\c{c}\~ao sequencial dos ponteiros de mem\'oria.
+
+\section{Metodologia de Verifica\c{c}\~ao e Resultados}
+
+A valida\c{c}\~ao do projeto foi estruturada em duas camadas complementares: testes funcionais RTL autoverific\'aveis de execu\c{c}\~ao r\'apida e uma arquitetura modular de verifica\c{c}\~ao TLM+UVM~1.2 guiada por modelos de refer\^encia em Python via DPI-C.
+
+\subsection{Valida\c{c}\~ao Funcional RTL Direta (Icarus Verilog)}
+
+Todos os blocos e o sistema completo foram submetidos a \textit{testbenches} autoverific\'aveis executados no simulador Icarus Verilog (\texttt{iverilog}~11.0 / \texttt{vvp}), cujos resultados observados s\~ao consolidados na Tabela~\ref{tab:rtl_sim}.
+
+\begin{table}[!t]
+\centering
+\caption{Resultados das Simula\c{c}\~oes Funcionais RTL (Icarus Verilog)}
+\label{tab:rtl_sim}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Testbench} & \textbf{Escopo Principal} & \textbf{Resultado Observado} \\
+\midrule
+\texttt{tb\_memory\_decoder} & Faixas RAM/MMIO, erro, aleat\'orio & PASS (3.016 checagens) \\
+\texttt{tb\_memory\_front\_end} & Lat\^encia, DMA R/W, conflito, erro AXI & PASS (76 checagens) \\
+\texttt{tb\_dma\_controller} & BFM AXI4-Lite, RAM s\'incrona, erros & PASS \\
+\texttt{tb\_coproc\_axi\_slave} & Portas A/B/C e respostas \texttt{SLVERR} & PASS (17 checagens) \\
+\texttt{tb\_systolic\_coprocessor} & $N\in\{2,4,8\}$, trunc./round, shifts & PASS (7 configura\c{c}\~oes) \\
+\texttt{tb\_soc\_top} ($N=2$) & SoC + firmware + \textit{golden}, IRQ & PASS (119 ciclos; 10 chec.) \\
+\texttt{tb\_soc\_top} ($N=4$) & SoC + firmware + \textit{golden}, IRQ & PASS (367 ciclos; 22 chec.) \\
+\texttt{tb\_soc\_top} ($N=8$) & SoC + firmware + \textit{golden}, IRQ & PASS (1.343 ciclos; 70 chec.) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Na simula\c{c}\~ao integrada (\texttt{tb\_soc\_top}), o processador executa o firmware de multiplica\c{c}\~ao matricial, configura os registradores MMIO e entra em la\c{c}o de espera at\'e receber a interrup\c{c}\~ao externa. As medi\c{c}\~oes desde o disparo de \texttt{START} at\'e a subida da interrup\c{c}\~ao contabilizaram \textbf{119 ciclos} ($2\times2$), \textbf{367 ciclos} ($4\times4$) e \textbf{1.343 ciclos} ($8\times8$), incluindo as tr\^es fases de DMA. Todos os elementos de $C$ conferiram bit a bit com o modelo de refer\^encia (incluindo o extremo negativo $-2^{31}$), confirmando interrup\c{c}\~ao \'unica com limpeza W1C pela ISR, aus\^encia de escrita fora da janela de $C$ e aus\^encia de acessos fora do mapa.
+
+\subsection{Arquitetura de Verifica\c{c}\~ao TLM+UVM e Modelos de Refer\^encia}
+
+Conforme especificado nos documentos de verifica\c{c}\~ao do projeto, construiu-se uma estrat\'egia hier\'arquica em \textbf{UVM~1.2} visando fechamento de cobertura no Cadence Xcelium / IMC, composta por cinco ambientes de dom\'inio (\texttt{core\_rv32i\_env}, \texttt{dma\_env}, \texttt{mfe\_env}, \texttt{coproc\_env} e integra\c{c}\~ao \texttt{coproc\_dma\_env}) antes da verifica\c{c}\~ao no n\'ivel superior (\texttt{soc\_top}). A Fig.~\ref{fig:uvm_arch} ilustra a arquitetura integrada do dom\'inio \texttt{coproc\_dma\_env}, evidenciando o reuso de agentes.
+
+\begin{figure}[!t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+    agt/.style={draw, rounded corners=2pt, fill=blue!6, minimum width=2.25cm, minimum height=0.8cm, align=center, font=\scriptsize\sffamily},
+    dut/.style={draw, rounded corners=2pt, fill=green!8, minimum width=2.15cm, minimum height=0.95cm, align=center, font=\scriptsize\sffamily},
+    uvm/.style={draw, rounded corners=2pt, fill=orange!10, minimum width=2.95cm, minimum height=0.95cm, align=center, font=\scriptsize\sffamily},
+    arr/.style={-{Stealth[length=1.8mm]}, semithick},
+    tlm/.style={-{Stealth[length=1.8mm]}, semithick, dashed, blue!75!black},
+    lbl/.style={font=\tiny\sffamily, fill=white, inner sep=1pt}
+]
+    \node[agt] (cfgagt) at (0, 0)    {coproc\_cfg\_agt\\(UVM\_ACTIVE)};
+    \node[dut] (cop)    at (2.9, 0)  {systolic\_\\coprocessor};
+    \node[dut] (dma)    at (5.8, 0)  {dma\_\\controller};
+    \node[agt] (memagt) at (8.7, 0)  {dma\_mem\_agt\\(RAM 64 KB + Stalls)};
+
+    \node[agt] (irqmon) at (1.5, -1.6) {irq\_monitor\\(Passivo)};
+    \node[agt] (monint) at (4.35,-1.6) {Monitores Passivos\\(\texttt{dma\_cfg} / \texttt{axi})};
+
+    \node[uvm] (sb)     at (2.6, -3.2) {\textbf{Scoreboard E2E}\\(Python Golden Model\\via DPI-C)};
+    \node[uvm] (cov)    at (6.7, -3.2) {\textbf{Cobertura Funcional}\\(Layouts, Stalls,\\Aritm\'etica, IRQ)};
+
+    \draw[arr] (cfgagt) -- node[above, lbl] {MMIO} (cop);
+    \draw[arr] (cop) -- node[above, lbl] {Cfg/AXI} (dma);
+    \draw[arr] (dma) -- node[above, lbl] {Mem} (memagt);
+
+    % Portas TLM sem cruzar nos
+    \draw[tlm] ($(cop.south)+(-0.4,0)$) |- (irqmon.east);
+    \draw[tlm] ($(cop.south)!0.5!(dma.south)$) -- (monint.north);
+    \draw[tlm] (cfgagt.south) |- (sb.west);
+    \draw[tlm] (irqmon.south) |- ($(sb.north west)+(0.45,0)$);
+    \draw[tlm] (monint.south) |- ($(sb.north east)+(-0.25,0)$);
+    \draw[tlm] (monint.south) |- ($(cov.north west)+(0.25,0)$);
+    \draw[tlm] (memagt.south) |- (cov.east);
+    \draw[tlm] (memagt.south) -- (8.7,-4.15) -| (sb.south);
+\end{tikzpicture}
+}
+\caption{Arquitetura integrada de verifica\c{c}\~ao TLM+UVM (\texttt{coproc\_dma\_env}): agentes ativos de fronteira, monitores passivos internos, checagem ponta a ponta via DPI-C e cobertura funcional.}
+\label{fig:uvm_arch}
+\end{figure}
+
+Os pilares t\'ecnicos da verifica\c{c}\~ao s\~ao resumidos a seguir:
+\begin{itemize}
+    \item \textbf{Reuso de Agentes Ativos/Passivos:} Agentes que estimulam interfaces internas nos ambientes unit\'arios (como configuradores de DMA e escravos AXI) comutam para modo \texttt{UVM\_PASSIVE} na integra\c{c}\~ao, mantendo seus monitores ativos via portas de an\'alise TLM para depura\c{c}\~ao e isolamento de falhas entre transporte (DMA) e c\'alculo (coprocessador).
+    \item \textbf{Agentes Reativos e Inje\c{c}\~ao de Estresse:} No \texttt{mfe\_env}, um agente reativo modela a RAM \textit{read-first} de 64~KB e injeta conten\c{c}\~ao entre n\'ucleo e DMA; no \texttt{coproc\_env}, um emulador reativo de DMA responde aos comandos do coprocessador inserindo estados de espera e erros de barramento; j\'a na verifica\c{c}\~ao de sistema (\texttt{soc\_top}), o est\'imulo passa a ser o conte\'udo da mem\'oria de dados ($A$, $B$ e par\^ametros aplicados via firmware), preservando a autonomia do DUT.
+    \item \textbf{Modelos de Refer\^encia em Python via DPI-C:} Cada dom\'inio acopla um modelo de refer\^encia via interface DPI-C (com alternativa nativa em SystemVerilog): simulador de instru\c{c}\~oes \textit{lockstep} (ISS) no est\'agio \textit{WB} para o \texttt{core\_rv32i}; modelo ciclo a ciclo do decodificador e \'arbitro para o \texttt{mfe\_env}; e modelo aritm\'etico de 64~bits com redu\c{c}\~ao parametriz\'avel para o coprocessador.
+    \item \textbf{Cobertura Funcional e Cen\'arios Cr\'iticos:} Os \textit{covergroups} cobrem todos os grupos de instru\c{c}\~oes RV32I/Zicsr e \textit{hazards}, conflitos simult\^aneos \textit{Write-Write} no \'arbitro, acessos fora do mapa, \textit{backpressure} AXI4-Lite, opera\c{c}\~oes \textit{in-place} ($C$ sobrescrevendo $A$ ou $B$), reinicializa\c{c}\~ao por software (\texttt{SOFT\_RST}) em meio \`a transfer\^encia ativa, extremos com sinal e ordena\c{c}\~ao estrita da interrup\c{c}\~ao p\'os-escrita.
+\end{itemize}
+
+Em valida\c{c}\~oes locais dos ambientes UVM j\'a implementados na branch de desenvolvimento, o \texttt{coproc\_env} executou regress\~ao completa (8 testes $\times$ 5 configura\c{c}\~oes $\times$ 2 \textit{seeds}) no Verilator~5.054 (\texttt{uvm-verilator}) com sucesso integral e detec\c{c}\~ao de 10 defeitos intencionalmente injetados no RTL, enquanto os pacotes do \texttt{mfe\_env} e do \texttt{coproc\_dma\_env} compilaram sem erros no \textit{frontend} \texttt{slang} contra UVM~IEEE~1800.2-2020 e o RTL real, com autotestes DPI-C aprovados.
+
+\section{Infraestrutura de S\'intese L\'ogica (45~nm)}
+
+Para a obten\c{c}\~ao das m\'etricas f\'isicas de \'area, frequ\^encia m\'axima ($F_{\max}$) e pot\^encia nas configura\c{c}\~oes $2\times2$, $4\times4$ e $8\times8$, estruturou-se o fluxo automatizado para o \textbf{Cadence Genus} na tecnologia \textbf{Cadence GPDK045} (\texttt{gsclib045}, 45~nm) sobre os 35 arquivos RTL sintetiz\'aveis.
+
+As restri\c{c}\~oes temporais definem rel\'ogio alvo de \textbf{100~MHz} (per\'iodo de $10{,}0\text{ ns}$), margem de \textit{setup} de $0{,}30\text{ ns}$ e \textit{hold} de $0{,}10\text{ ns}$, usando a biblioteca de pior caso para \textit{setup} ($0{,}9\text{ V}$, $125\,^\circ\text{C}$) com informa\c{c}\~ao f\'isica LEF e limites el\'etricos calibrados para a PDK (\textit{max transition} de $0{,}25\text{ ns}$, capacit\^ancia m\'axima de $0{,}20\text{ pF}$ e \textit{fanout} m\'aximo de 16). Seguindo pr\'aticas de baixo consumo em malhas sist\'olicas~\cite{muslim2025saper}, habilita-se inser\c{c}\~ao autom\'atica de \textit{clock gating}. Como o topo n\~ao possui pinos de sa\'ida prim\'arios, o script desabilita a elimina\c{c}\~ao de registradores sem carga, preserva a hierarquia dos subsistemas para relat\'orios granulares e adota modo \textit{blackbox} para as mem\'orias (\texttt{imem} e \texttt{dual\_port\_ram}), isolando o impacto real da escala da malha sist\'olica. A Tabela~\ref{tab:synth_template} apresenta o quadro comparativo preparado para consolidar os relat\'orios p\'os-s\'intese no servidor com licen\c{c}a Cadence.
+
+\begin{table}[!t]
+\centering
+\caption{Estrutura Comparativa de S\'intese no Cadence Genus (\texttt{gsclib045}, 100~MHz, Corner Slow, \texttt{MEM\_MODE=blackbox})}
+\label{tab:synth_template}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+\textbf{Malha} & \textbf{Ciclos} & \textbf{\'Area Total} & \textbf{C\'elulas} & \textbf{$F_{\max}$} & \textbf{Pot\^encia} \\
+($N\times N$) & (\texttt{tb\_soc\_top}) & ($\mu\text{m}^2$) & (Inst\^ancias) & (MHz) & (mW) \\
+\midrule
+$2\times2$ & 119   & \textit{[a preencher]} & \textit{[a preencher]} & \textit{[a preencher]} & \textit{[a preencher]} \\
+$4\times4$ & 367   & \textit{[a preencher]} & \textit{[a preencher]} & \textit{[a preencher]} & \textit{[a preencher]} \\
+$8\times8$ & 1.343 & \textit{[a preencher]} & \textit{[a preencher]} & \textit{[a preencher]} & \textit{[a preencher]} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Conclus\~ao e Trabalhos Futuros}
+
+Este trabalho apresentou a concep\c{c}\~ao microarquitetural, a implementa\c{c}\~ao RTL e a estrat\'egia de verifica\c{c}\~ao de um SoC RISC-V RV32I integrado a um controlador DMA gen\'erico e a um coprocessador de matriz sist\'olica \textit{Output-Stationary} parametriz\'avel. O particionamento entre controle MMIO, arbitragem determin\'istica de mem\'oria compartilhada e transfer\^encias aut\^onomas AXI4-Lite permitiu validar funcionalmente a opera\c{c}\~ao completa em malhas $2\times2$, $4\times4$ e $8\times8$, estabelecendo simultaneamente um ambiente TLM+UVM escal\'avel com modelos de refer\^encia via DPI-C.
+
+Como etapas futuras, destacam-se a execu\c{c}\~ao da s\'intese l\'ogica no Cadence Genus para extra\c{c}\~ao das m\'etricas finais de PPA e compara\c{c}\~ao entre truncamento e arredondamento, a implementa\c{c}\~ao e fechamento de cobertura completa do ambiente UVM integrado no n\'ivel \texttt{soc\_top} no Cadence Xcelium, o suporte \`a mem\'oria de instru\c{c}\~oes s\'incrona e a extens\~ao para \textit{tiling} aut\^onomo em hardware para matrizes maiores que a malha f\'isica.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
