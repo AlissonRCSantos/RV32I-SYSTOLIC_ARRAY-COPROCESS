@@ -1,0 +1,3 @@
+sim/out/
+dpi/__pycache__/
+dpi/*.so
