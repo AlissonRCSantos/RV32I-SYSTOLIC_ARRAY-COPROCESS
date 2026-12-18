@@ -531,6 +531,76 @@ Para a apresenta\c{c}\~ao final dos tra\c{c}os temporais gerados em simula\c{c}\
 {Din\^amica das frentes de onda de entrada e drenagem coluna a coluna na \texttt{systolic\_array}.}
 
 % ==============================================================================
+\section{An\'alise de Desempenho: Forwarding, DMA e Mem\'oria S\'incrona}
+% ==============================================================================
+
+\subsection{Decomposi\c{c}\~ao Anal\'itica dos Ciclos do SoC}
+
+A an\'alise ciclo a ciclo da microarquitetura RTL revela uma f\'ormula fechada exata para a lat\^encia entre o pulso \texttt{START} e o disparo da interrup\c{c}\~ao em \texttt{tb\_soc\_top}. Em cada palavra transferida pelo DMA:
+\begin{itemize}
+    \item \textbf{Carga de $A$ e $B$ (RAM $\rightarrow$ AXI4-Lite, \texttt{DIR = 0}):} cada palavra consome 2~ciclos em leitura de mem\'oria s\'incrona (\texttt{MEM\_RD\_LATENCY = 1}), 4~ciclos de \textit{handshake} completo \textit{single-beat} no mestre/escravo AXI4-Lite (\texttt{AW/W} $\rightarrow$ \texttt{B}) e 1~ciclo de avan\c{c}o de ponteiro, totalizando \textbf{7~ciclos/palavra}. Como $A$ e $B$ possuem $N^2$ elementos cada, essas duas fases somam $14N^2$ ciclos.
+    \item \textbf{Computa\c{c}\~ao e Drenagem Sist\'olica:} a malha executa $T_{\text{comp}} = 3N - 2$ ciclos de acumula\c{c}\~ao e $N + 1$ ciclos em drenagem (1~ciclo de carga nos registradores de deslocamento + $N$~ciclos de escoamento), somando \textbf{$4N - 1$ ciclos}.
+    \item \textbf{Escrita de $C$ (AXI4-Lite $\rightarrow$ RAM, \texttt{DIR = 1}):} cada palavra requer 4~ciclos de leitura AXI4-Lite (\texttt{AR} $\rightarrow$ \texttt{R}), 1~ciclo de escrita na Porta~B da RAM (sem espera no \'arbitro) e 1~ciclo de incremento, totalizando \textbf{6~ciclos/palavra} ($6N^2$ ciclos para toda a matriz $C$).
+    \item \textbf{Controle e Configura\c{c}\~ao Interna:} as transi\c{c}\~oes entre os 10 estados da \texttt{coproc\_fsm}, a programa\c{c}\~ao dos registradores do DMA pelo \texttt{coproc\_dma\_ctrl} e a limpeza W1C interna somam 32~ciclos fixos, resultando na express\~ao exata:
+\end{itemize}
+\begin{equation}
+T_{\text{total}}(N) = 20 N^2 + 4 N + 31 \text{ ciclos}.
+\end{equation}
+
+A Tabela~\ref{tab:cycle_breakdown} confronta essa decomposi\c{c}\~ao com os valores medidos em simula\c{c}\~ao, demonstrando ader\^encia de 100\% e expondo onde o tempo de execu\c{c}\~ao \'e efetivamente gasto.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Decomposi\c{c}\~ao Exata de Ciclos do SoC entre \texttt{START} e \texttt{IRQ}}
+\label{tab:cycle_breakdown}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+\textbf{Malha} & \textbf{DMA $A + B$} & \textbf{Malha ($3N-2$) +} & \textbf{DMA $C$} & \textbf{Controle} & \textbf{Total} & \textbf{Fatia do DMA} \\
+($N\times N$) & ($14N^2$) & \textbf{Drenagem ($N+1$)} & ($6N^2$) & \textbf{Fixo} & \textbf{Medido} & ($20N^2 / T_{\text{total}}$) \\
+\midrule
+$2\times2$ & 56  & 7  & 24  & 32 & \textbf{119}   & 67{,}2\% \\
+$4\times4$ & 224 & 15 & 96  & 32 & \textbf{367}   & 87{,}2\% \\
+$8\times8$ & 896 & 31 & 384 & 32 & \textbf{1.343} & 95{,}3\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Impacto do \textit{Forwarding} no Processador \texttt{core\_rv32i}}
+
+No \textit{pipeline} de cinco est\'agios do \texttt{core\_rv32i}, o \textit{forwarding} (\texttt{EX/MEM} $\rightarrow$ \texttt{EX}, \texttt{MEM/WB} $\rightarrow$ \texttt{EX} e \textit{write-first} no banco de registradores) exerce papel decisivo na lat\^encia do software de controle e no IPC (\textit{Instructions Per Cycle}) de rotinas escalares:
+\begin{itemize}
+    \item \textbf{Elimina\c{c}\~ao de bolhas em depend\^encias ALU/MMIO:} No firmware de multiplica\c{c}\~ao matricial, os pares consecutivos de carga imediata seguida de escrita MMIO (\texttt{li} seguido de \texttt{sw} no registrador de destino) e as configura\c{c}\~oes sequenciais de CSRs apresentam depend\^encias RAW a dist\^ancia de 1 e 2 ciclos. Gra\c{c}as ao \textit{forwarding}, o n\'ucleo atinge o disparo de \texttt{START} em apenas \textbf{25 ciclos} ap\'os o \textit{reset}. Sem \textit{forwarding}, cada depend\^encia consecutiva em um \textit{pipeline} de 5 est\'agios exigiria de 1 a 2 ciclos de \textit{stall} (at\'e o est\'agio \textit{WB} gravar no banco de registradores), dobrando o tempo de configura\c{c}\~ao e penalizando la\c{c}os de \textit{polling} e rotinas de tratamento de interrup\c{c}\~ao.
+    \item \textbf{Penalidades residuais:} Permanecem apenas o \textit{stall} inevit\'avel de 1~ciclo em depend\^encias \textit{Load-Use} (quando o dado s\'o fica dispon\'ivel ao final de \textit{MEM}) e a penalidade de 2~ciclos de \textit{flush} em desvios condicionais tomados, saltos e atendimento de interrup\c{c}\~oes.
+\end{itemize}
+
+\subsection{Impacto do Controlador DMA vs. Transfer\^encias por Software}
+
+A ado\c{c}\~ao do DMA garante dois ganhos estruturais imediatos: (i) libera\c{c}\~ao integral do processador entre o ciclo~25 e o disparo da interrup\c{c}\~ao, permitindo execu\c{c}\~ao concorrente de outras tarefas na Porta~A da RAM; e (ii) elimina\c{c}\~ao do custo de busca/decodifica\c{c}\~ao de instru\c{c}\~oes por palavra transferida. Em uma CPU RV32I sem DMA, cada palavra copiada via software demandaria no m\'inimo um la\c{c}o com \texttt{lw}, \texttt{sw}, incremento de ponteiro e desvio condicional (al\'em de penalidades de \textit{load} e \textit{branch}), mantendo a CPU bloqueada durante toda a opera\c{c}\~ao.
+
+Por outro lado, a Tabela~\ref{tab:cycle_breakdown} evidencia claramente o atual gargalo do sistema: \textbf{entre 67{,}2\% ($2\times2$) e 95{,}3\% ($8\times8$) do tempo total de opera\c{c}\~ao s\~ao consumidos pelo protocolo \textit{single-beat} do DMA}, enquanto a computa\c{c}\~ao e drenagem na malha sist\'olica representam apenas \textbf{2{,}3\%} do tempo total para $N=8$ (31 de 1.343 ciclos). Isso decorre do fato de a \texttt{dma\_fsm} operar estritamente palavra a palavra (l\^e uma palavra da RAM, aguarda todo o \textit{handshake} AXI4-Lite de escrita e resposta \texttt{BRESP}, e s\'o ent\~ao avan\c{c}a para a palavra seguinte), sem \textit{pipelining} entre os canais de mem\'oria e AXI nem transfer\^encias em rajada (\textit{burst}).
+
+\subsection{Impacto da Mem\'oria S\'incrona}
+
+A utiliza\c{c}\~ao de uma \texttt{dual\_port\_ram} s\'incrona (\textit{read-first}) e a op\c{c}\~ao pela \texttt{imem} combinacional impactam diretamente os dois mestres do sistema:
+\begin{itemize}
+    \item \textbf{Porta A (Processador):} O adaptador \texttt{ram\_read\_latency\_adapter} transforma toda leitura de dados na RAM em uma transa\c{c}\~ao de \textbf{2~ciclos} (que se torna de \textbf{3~ciclos efetivos} caso a instru\c{c}\~ao seguinte utilize o registrador carregado, acionando o \textit{hazard} \textit{Load-Use}). Escritas na RAM sem conflito e acessos MMIO permanecem em 1~ciclo. Em conflito simult\^aneo \textit{Write-Write} na mesma palavra, o \'arbitro imp\~oe 1~ciclo adicional de \textit{stall} ao n\'ucleo.
+    \item \textbf{Porta B (DMA):} A lat\^encia s\'incrona da RAM (\texttt{MEM\_RD\_LATENCY = 1}) acrescenta 1~ciclo extra por palavra em todas as leituras de $A$ e $B$ (explicando a diferen\c{c}a entre 7~ciclos/palavra na carga e 6~ciclos/palavra na escrita de $C$). Embora represente apenas $2N^2$ ciclos do total ($128$ de $1.343$ ciclos para $N=8$, ou $9{,}5\%$), esse custo soma-se diretamente ao la\c{c}o n\~ao sobreposto do DMA.
+    \item \textbf{Mem\'oria de Instru\c{c}\~oes (\texttt{imem}):} Manter leitura combinacional (\texttt{IMEM\_SYNC = 0}) garante zero estados de espera no est\'agio \textit{IF}, mas inclui o tempo de leitura da mem\'oria de instru\c{c}\~oes dentro do caminho combinacional de busca e decodifica\c{c}\~ao. A migra\c{c}\~ao para mem\'oria s\'incrona (\texttt{IMEM\_SYNC = 1}, compat\'ivel com macros SRAM/BRAM) exige ajuste na l\'ogica de endere\c{c}amento durante o \textit{reset} para n\~ao pular a instru\c{c}\~ao inicial no endere\c{c}o zero.
+\end{itemize}
+
+\subsection{Propostas de Estudos de Desempenho Adicionais}
+
+Com base nos gargalos quantificados nesta an\'alise, prop\~oem-se cinco estudos experimentais para quantifica\c{c}\~ao em trabalhos futuros:
+\begin{enumerate}
+    \item \textbf{Pipelining e Rajadas (\textit{Burst}) no DMA:} Avaliar a sobreposi\c{c}\~ao da leitura da palavra $k+1$ na RAM com a transa\c{c}\~ao AXI da palavra $k$ (ou ado\c{c}\~ao de AXI4 completo com \textit{burst} de comprimento $N^2$). Reduzir o custo efetivo do DMA de 20 para aproximadamente 3~ciclos por coordenada elevaria o ganho de velocidade (\textit{speedup}) fim a fim em mais de $5\times$ para malhas $8\times8$.
+    \item \textbf{\textit{Double Buffering} (Ping-Pong) para \textit{Tiling}:} Medir o ganho de vaz\~ao ao duplicar os bancos de entrada/sa\'ida no coprocessador, permitindo que o DMA carregue o bloco $t+1$ enquanto a malha calcula o bloco $t$ em matrizes maiores que $N\times N$.
+    \item \textbf{Linha de Base em Software Puro RV32I:} Implementar a multiplica\c{c}\~ao matricial $N\times N$ exclusivamente em software no \texttt{core\_rv32i} (considerando que a ISA RV32I base n\~ao possui instru\c{c}\~ao \texttt{MUL} em hardware, exigindo rotina de multiplica\c{c}\~ao por deslocamento e soma) para quantificar o fator real de acelera\c{c}\~ao do coprocessador.
+    \item \textbf{Estudo de Abla\c{c}\~ao do \textit{Forwarding}:} Executar programas com alta densidade de depend\^encias de dados e desvios medindo o IPC do \texttt{core\_rv32i} em tr\^es cen\'arios: sem \textit{forwarding}, apenas \textit{forwarding} de \textit{EX/MEM} e \textit{forwarding} completo com \textit{bypass} no banco de registradores.
+    \item \textbf{Explora\c{c}\~ao PPA P\'os-S\'intese (45~nm):} Comparar os relat\'orios de \'area, frequ\^encia m\'axima e pot\^encia no Cadence Genus entre $N \in \{2,4,8\}$, entre \texttt{ROUND\_MODE = 0} e \texttt{1}, entre drenagem sist\'olica com \textit{buffer} de sa\'ida versus \'arvore direta de multiplexadores, e entre \texttt{IMEM\_SYNC = 0} e \texttt{1}.
+\end{enumerate}
+
+% ==============================================================================
 \section{Infraestrutura de S\'intese L\'ogica (45~nm)}
 % ==============================================================================
 
