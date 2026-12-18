@@ -1,0 +1,236 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1760 1495" width="1760" height="1495" font-family="Arial, Helvetica, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#000"/>
+    </marker>
+    <marker id="bh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#000"/>
+    </marker>
+    <style>
+      .w    { stroke:#000; stroke-width:1.6; fill:none; }
+      .bus  { stroke:#000; stroke-width:3; fill:none; }
+      .box  { stroke:#000; stroke-width:1.6; fill:#fff; }
+      .sig  { font-family: Consolas, "Courier New", monospace; font-size:12px; fill:#000; }
+      .prt  { font-family: Consolas, "Courier New", monospace; font-size:11px; font-weight:bold; fill:#000; }
+      .grp  { font-size:13px; font-style:italic; fill:#333; }
+      .ttl  { font-size:17px; font-weight:bold; fill:#000; }
+      .sub  { font-size:12px; fill:#333; }
+      .eq   { font-family: Consolas, "Courier New", monospace; font-size:12px; fill:#000; }
+      .eqb  { font-family: Consolas, "Courier New", monospace; font-size:12px; font-weight:bold; fill:#000; }
+      .note { font-size:11px; fill:#555; }
+    </style>
+  </defs>
+
+  <rect width="1760" height="1495" fill="#fff"/>
+  <text x="880" y="26" text-anchor="middle" font-size="19" font-weight="bold">Diagrama em blocos do Memory Front-End (memory_decoder + bus_arbiter + dma_controller)</text>
+  <rect x="140" y="280" width="1300" height="925" fill="none" stroke="#000" stroke-width="2.4"/>
+  <text x="152" y="302" font-size="15" font-weight="bold">memory_front_end</text>
+  <rect class="box" x="200" y="320" width="560" height="175"/>
+  <text class="ttl" x="480" y="382" text-anchor="middle">memory_decoder</text>
+  <text class="sub" x="480" y="402" text-anchor="middle">(combinacional · seleciona o destino pelo endereço)</text>
+  <text class="eq" x="480" y="424" text-anchor="middle">0x0000_0000–0x0000_FFFF → RAM</text>
+  <text class="eq" x="480" y="442" text-anchor="middle">0x1000_0000–0x1000_00FF → Coprocessador</text>
+  <text class="eq" x="480" y="460" text-anchor="middle">outros → addr_err_o = 1, rdata = 0, ready = 1</text>
+  <text class="grp" x="460" y="54" text-anchor="middle">do / para o Core RV32I</text>
+  <line class="w" x1="240" y1="270" x2="240" y2="320" marker-end="url(#ah)"/>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(240,264) rotate(-90)">core_dmem_req_i</text>
+  <text class="prt" x="240" y="336" text-anchor="middle">req</text>
+  <line class="w" x1="310" y1="270" x2="310" y2="320" marker-end="url(#ah)"/>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(310,264) rotate(-90)">core_dmem_we_i</text>
+  <text class="prt" x="310" y="336" text-anchor="middle">we</text>
+  <line class="w" x1="380" y1="270" x2="380" y2="320" marker-end="url(#ah)"/>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(380,264) rotate(-90)">core_dmem_be_i[3:0]</text>
+  <text class="prt" x="380" y="336" text-anchor="middle">be</text>
+  <line class="w" x1="450" y1="270" x2="450" y2="320" marker-end="url(#ah)"/>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(450,264) rotate(-90)">core_dmem_addr_i[31:0]</text>
+  <text class="prt" x="450" y="336" text-anchor="middle">addr</text>
+  <line class="w" x1="530" y1="270" x2="530" y2="320" marker-end="url(#ah)"/>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(530,264) rotate(-90)">core_dmem_wdata_i[31:0]</text>
+  <text class="prt" x="530" y="336" text-anchor="middle">wdata</text>
+  <line class="w" x1="610" y1="320" x2="610" y2="270" marker-end="url(#ah)"/>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(610,264) rotate(-90)">core_dmem_rdata_o[31:0]</text>
+  <text class="prt" x="610" y="336" text-anchor="middle">rdata</text>
+  <line class="w" x1="680" y1="320" x2="680" y2="270" marker-end="url(#ah)"/>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(680,264) rotate(-90)">core_dmem_ready_o</text>
+  <text class="prt" x="680" y="336" text-anchor="middle">ready</text>
+  <line class="w" x1="200" y1="350" x2="8" y2="350" marker-end="url(#ah)"/>
+  <text class="sig" x="10" y="342" text-anchor="start">addr_err_o</text>
+  <text class="grp" x="1445" y="310" text-anchor="start">para / do Coprocessador (MMIO)</text>
+  <line class="w" x1="760" y1="334" x2="1440" y2="334" marker-end="url(#ah)"/>
+  <text class="sig" x="1445" y="338" text-anchor="start">coproc_cfg_req_o</text>
+  <text class="prt" x="754" y="338" text-anchor="end">req</text>
+  <line class="w" x1="760" y1="354" x2="1440" y2="354" marker-end="url(#ah)"/>
+  <text class="sig" x="1445" y="358" text-anchor="start">coproc_cfg_we_o</text>
+  <text class="prt" x="754" y="358" text-anchor="end">we</text>
+  <line class="w" x1="760" y1="374" x2="1440" y2="374" marker-end="url(#ah)"/>
+  <text class="sig" x="1445" y="378" text-anchor="start">coproc_cfg_be_o[3:0]</text>
+  <text class="prt" x="754" y="378" text-anchor="end">be</text>
+  <line class="w" x1="760" y1="394" x2="1440" y2="394" marker-end="url(#ah)"/>
+  <text class="sig" x="1445" y="398" text-anchor="start">coproc_cfg_addr_o[7:0]</text>
+  <text class="prt" x="754" y="398" text-anchor="end">addr</text>
+  <line class="w" x1="760" y1="414" x2="1440" y2="414" marker-end="url(#ah)"/>
+  <text class="sig" x="1445" y="418" text-anchor="start">coproc_cfg_wdata_o[31:0]</text>
+  <text class="prt" x="754" y="418" text-anchor="end">wdata</text>
+  <line class="w" x1="1440" y1="434" x2="760" y2="434" marker-end="url(#ah)"/>
+  <text class="sig" x="1445" y="438" text-anchor="start">coproc_cfg_rdata_i[31:0]</text>
+  <text class="prt" x="754" y="438" text-anchor="end">rdata</text>
+  <line class="w" x1="1440" y1="454" x2="760" y2="454" marker-end="url(#ah)"/>
+  <text class="sig" x="1445" y="458" text-anchor="start">coproc_cfg_ready_i</text>
+  <text class="prt" x="754" y="458" text-anchor="end">ready</text>
+  <rect class="box" x="645" y="615" width="200" height="80"/>
+  <text class="eqb" x="745.0" y="655" text-anchor="middle">ram_read_latency_adapter</text>
+  <text class="sub" x="745.0" y="673" text-anchor="middle">(1 ciclo de espera em loads)</text>
+  <circle cx="240" cy="635" r="3.5" fill="#000"/>
+  <line class="w" x1="240" y1="635" x2="645" y2="635" marker-end="url(#ah)"/>
+  <text class="prt" x="650" y="639" text-anchor="start">req</text>
+  <circle cx="310" cy="681" r="3.5" fill="#000"/>
+  <line class="w" x1="310" y1="681" x2="645" y2="681" marker-end="url(#ah)"/>
+  <text class="prt" x="650" y="691" text-anchor="start">we</text>
+  <line class="w" x1="720" y1="615" x2="720" y2="495" marker-end="url(#ah)"/>
+  <text class="prt" x="720" y="487" text-anchor="middle">ram_ready</text>
+  <text class="prt" x="720" y="629" text-anchor="middle">ready_o</text>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(729,607) rotate(-90)">dec_ram_ready_w</text>
+  <rect class="box" x="900" y="535" width="470" height="300"/>
+  <text class="ttl" x="1135" y="685" text-anchor="middle">dma_controller</text>
+  <text class="sub" x="1135" y="705" text-anchor="middle">(dma_regs · dma_fsm · dma_addr_gen · dma_mem_if · dma_axi_master)</text>
+  <text class="eq" x="1135" y="723" text-anchor="middle">CTRL · STATUS · MEM_ADDR · AXI_ADDR · XFER_LEN · XFER_CNT</text>
+  <text class="grp" x="1445" y="539" text-anchor="start">do Coprocessador (configuração do DMA)</text>
+  <line class="w" x1="1440" y1="557" x2="1370" y2="557" marker-end="url(#ah)"/>
+  <text class="sig" x="1445" y="561" text-anchor="start">dma_cfg_req_i</text>
+  <text class="prt" x="1364" y="561" text-anchor="end">cfg_req</text>
+  <line class="w" x1="1440" y1="575" x2="1370" y2="575" marker-end="url(#ah)"/>
+  <text class="sig" x="1445" y="579" text-anchor="start">dma_cfg_we_i</text>
+  <text class="prt" x="1364" y="579" text-anchor="end">cfg_we</text>
+  <line class="w" x1="1440" y1="593" x2="1370" y2="593" marker-end="url(#ah)"/>
+  <text class="sig" x="1445" y="597" text-anchor="start">dma_cfg_be_i[3:0]</text>
+  <text class="prt" x="1364" y="597" text-anchor="end">cfg_be</text>
+  <line class="w" x1="1440" y1="611" x2="1370" y2="611" marker-end="url(#ah)"/>
+  <text class="sig" x="1445" y="615" text-anchor="start">dma_cfg_addr_i[7:0]</text>
+  <text class="prt" x="1364" y="615" text-anchor="end">cfg_addr</text>
+  <line class="w" x1="1440" y1="629" x2="1370" y2="629" marker-end="url(#ah)"/>
+  <text class="sig" x="1445" y="633" text-anchor="start">dma_cfg_wdata_i[31:0]</text>
+  <text class="prt" x="1364" y="633" text-anchor="end">cfg_wdata</text>
+  <line class="w" x1="1370" y1="647" x2="1440" y2="647" marker-end="url(#ah)"/>
+  <text class="sig" x="1445" y="651" text-anchor="start">dma_cfg_rdata_o[31:0]</text>
+  <text class="prt" x="1364" y="651" text-anchor="end">cfg_rdata</text>
+  <line class="w" x1="1370" y1="665" x2="1440" y2="665" marker-end="url(#ah)"/>
+  <text class="sig" x="1445" y="669" text-anchor="start">dma_cfg_ready_o</text>
+  <text class="prt" x="1364" y="669" text-anchor="end">cfg_ready</text>
+  <text class="grp" x="1445" y="721" text-anchor="start">para / do Coprocessador (AXI4-Lite, DMA mestre)</text>
+  <line class="bus" x1="1370" y1="739" x2="1440" y2="739" marker-end="url(#bh)"/>
+  <text class="sig" x="1445" y="743" text-anchor="start">m_axi_awaddr/awprot/awvalid · awready</text>
+  <text class="prt" x="1362" y="743" text-anchor="end">m_axi_AW</text>
+  <line class="bus" x1="1370" y1="757" x2="1440" y2="757" marker-end="url(#bh)"/>
+  <text class="sig" x="1445" y="761" text-anchor="start">m_axi_wdata/wstrb/wvalid · wready</text>
+  <text class="prt" x="1362" y="761" text-anchor="end">m_axi_W</text>
+  <line class="bus" x1="1440" y1="775" x2="1370" y2="775" marker-end="url(#bh)"/>
+  <text class="sig" x="1445" y="779" text-anchor="start">m_axi_bresp/bvalid · bready</text>
+  <text class="prt" x="1362" y="779" text-anchor="end">m_axi_B</text>
+  <line class="bus" x1="1370" y1="793" x2="1440" y2="793" marker-end="url(#bh)"/>
+  <text class="sig" x="1445" y="797" text-anchor="start">m_axi_araddr/arprot/arvalid · arready</text>
+  <text class="prt" x="1362" y="797" text-anchor="end">m_axi_AR</text>
+  <line class="bus" x1="1440" y1="811" x2="1370" y2="811" marker-end="url(#bh)"/>
+  <text class="sig" x="1445" y="815" text-anchor="start">m_axi_rdata/rresp/rvalid · rready</text>
+  <text class="prt" x="1362" y="815" text-anchor="end">m_axi_R</text>
+  <line class="w" x1="8" y1="755" x2="900" y2="755" marker-end="url(#ah)"/>
+  <circle cx="815" cy="755" r="3.5" fill="#000"/>
+  <line class="w" x1="815" y1="755" x2="815" y2="695" marker-end="url(#ah)"/>
+  <text class="sig" x="10" y="747" text-anchor="start">clk_i</text>
+  <text class="sig" x="10" y="771" text-anchor="start">rst_n_i</text>
+  <text class="prt" x="815" y="689" text-anchor="middle">clk/rst</text>
+  <text class="prt" x="906" y="759" text-anchor="start">clk/rst</text>
+  <rect class="box" x="200" y="1015" width="1230" height="150"/>
+  <text class="ttl" x="815" y="1077" text-anchor="middle">bus_arbiter</text>
+  <text class="sub" x="815" y="1097" text-anchor="middle">(combinacional · DMA tem prioridade)</text>
+  <text class="eq" x="815" y="1119" text-anchor="middle">write_conflict = core_we · dma_we · (core_word == dma_word)</text>
+  <text class="eq" x="815" y="1137" text-anchor="middle">core_ready = ~write_conflict ; dma_ready = 1</text>
+  <line class="w" x1="240" y1="495" x2="240" y2="1015" marker-end="url(#ah)"/>
+  <text class="prt" x="240" y="487" text-anchor="middle">ram_req</text>
+  <text class="prt" x="240" y="1031" text-anchor="middle">core_req</text>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(249,1003) rotate(-90)">dec_ram_req_w</text>
+  <line class="w" x1="310" y1="495" x2="310" y2="1015" marker-end="url(#ah)"/>
+  <text class="prt" x="310" y="487" text-anchor="middle">ram_we</text>
+  <text class="prt" x="310" y="1031" text-anchor="middle">core_we</text>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(319,1003) rotate(-90)">dec_ram_we_w</text>
+  <line class="w" x1="380" y1="495" x2="380" y2="1015" marker-end="url(#ah)"/>
+  <text class="prt" x="380" y="487" text-anchor="middle">ram_be</text>
+  <text class="prt" x="380" y="1031" text-anchor="middle">core_be</text>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(389,1003) rotate(-90)">dec_ram_be_w[3:0]</text>
+  <line class="w" x1="450" y1="495" x2="450" y2="1015" marker-end="url(#ah)"/>
+  <text class="prt" x="450" y="487" text-anchor="middle">ram_addr</text>
+  <text class="prt" x="450" y="1031" text-anchor="middle">core_addr</text>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(459,1003) rotate(-90)">dec_ram_addr_w[15:0]</text>
+  <line class="w" x1="530" y1="495" x2="530" y2="1015" marker-end="url(#ah)"/>
+  <text class="prt" x="530" y="487" text-anchor="middle">ram_wdata</text>
+  <text class="prt" x="530" y="1031" text-anchor="middle">core_wdata</text>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(539,1003) rotate(-90)">dec_ram_wdata_w[31:0]</text>
+  <line class="w" x1="610" y1="1015" x2="610" y2="495" marker-end="url(#ah)"/>
+  <text class="prt" x="610" y="487" text-anchor="middle">ram_rdata</text>
+  <text class="prt" x="610" y="1031" text-anchor="middle">core_rdata</text>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(619,1003) rotate(-90)">dec_ram_rdata_w[31:0]</text>
+  <line class="w" x1="730" y1="1015" x2="730" y2="695" marker-end="url(#ah)"/>
+  <text class="prt" x="730" y="689" text-anchor="middle">arb_ready</text>
+  <text class="prt" x="730" y="1031" text-anchor="middle">core_ready</text>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(739,1003) rotate(-90)">arb_core_ready_w</text>
+  <line class="w" x1="935" y1="835" x2="935" y2="1015" marker-end="url(#ah)"/>
+  <text class="prt" x="935" y="827" text-anchor="middle">mem_req</text>
+  <text class="prt" x="935" y="1031" text-anchor="middle">dma_req</text>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(944,1003) rotate(-90)">dma_mem_req_w</text>
+  <line class="w" x1="1000" y1="835" x2="1000" y2="1015" marker-end="url(#ah)"/>
+  <text class="prt" x="1000" y="827" text-anchor="middle">mem_we</text>
+  <text class="prt" x="1000" y="1031" text-anchor="middle">dma_we</text>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(1009,1003) rotate(-90)">dma_mem_we_w</text>
+  <line class="w" x1="1065" y1="835" x2="1065" y2="1015" marker-end="url(#ah)"/>
+  <text class="prt" x="1065" y="827" text-anchor="middle">mem_be</text>
+  <text class="prt" x="1065" y="1031" text-anchor="middle">dma_be</text>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(1074,1003) rotate(-90)">dma_mem_be_w[3:0]</text>
+  <line class="w" x1="1130" y1="835" x2="1130" y2="1015" marker-end="url(#ah)"/>
+  <text class="prt" x="1130" y="827" text-anchor="middle">mem_addr</text>
+  <text class="prt" x="1130" y="1031" text-anchor="middle">dma_addr</text>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(1139,1003) rotate(-90)">dma_mem_addr_w[31:0]</text>
+  <line class="w" x1="1195" y1="835" x2="1195" y2="1015" marker-end="url(#ah)"/>
+  <text class="prt" x="1195" y="827" text-anchor="middle">mem_wdata</text>
+  <text class="prt" x="1195" y="1031" text-anchor="middle">dma_wdata</text>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(1204,1003) rotate(-90)">dma_mem_wdata_w[31:0]</text>
+  <line class="w" x1="1260" y1="1015" x2="1260" y2="835" marker-end="url(#ah)"/>
+  <text class="prt" x="1260" y="827" text-anchor="middle">mem_rdata</text>
+  <text class="prt" x="1260" y="1031" text-anchor="middle">dma_rdata</text>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(1269,1003) rotate(-90)">dma_mem_rdata_w[31:0]</text>
+  <line class="w" x1="1325" y1="1015" x2="1325" y2="835" marker-end="url(#ah)"/>
+  <text class="prt" x="1325" y="827" text-anchor="middle">mem_ready</text>
+  <text class="prt" x="1325" y="1031" text-anchor="middle">dma_ready</text>
+  <text class="sig" text-anchor="start" dominant-baseline="middle" transform="translate(1334,1003) rotate(-90)">dma_mem_ready_w</text>
+  <line class="w" x1="250" y1="1165" x2="250" y2="1245" marker-end="url(#ah)"/>
+  <text class="prt" x="250" y="1157" text-anchor="middle">a_en</text>
+  <text class="sig" text-anchor="end" dominant-baseline="middle" transform="translate(250,1251) rotate(-90)">ram_a_en_o</text>
+  <line class="w" x1="320" y1="1165" x2="320" y2="1245" marker-end="url(#ah)"/>
+  <text class="prt" x="320" y="1157" text-anchor="middle">a_we</text>
+  <text class="sig" text-anchor="end" dominant-baseline="middle" transform="translate(320,1251) rotate(-90)">ram_a_we_o[3:0]</text>
+  <line class="w" x1="390" y1="1165" x2="390" y2="1245" marker-end="url(#ah)"/>
+  <text class="prt" x="390" y="1157" text-anchor="middle">a_addr</text>
+  <text class="sig" text-anchor="end" dominant-baseline="middle" transform="translate(390,1251) rotate(-90)">ram_a_addr_o[13:0]</text>
+  <line class="w" x1="470" y1="1165" x2="470" y2="1245" marker-end="url(#ah)"/>
+  <text class="prt" x="470" y="1157" text-anchor="middle">a_wdata</text>
+  <text class="sig" text-anchor="end" dominant-baseline="middle" transform="translate(470,1251) rotate(-90)">ram_a_wdata_o[31:0]</text>
+  <line class="w" x1="550" y1="1245" x2="550" y2="1165" marker-end="url(#ah)"/>
+  <text class="prt" x="550" y="1157" text-anchor="middle">a_rdata</text>
+  <text class="sig" text-anchor="end" dominant-baseline="middle" transform="translate(550,1251) rotate(-90)">ram_a_rdata_i[31:0]</text>
+  <line class="w" x1="950" y1="1165" x2="950" y2="1245" marker-end="url(#ah)"/>
+  <text class="prt" x="950" y="1157" text-anchor="middle">b_en</text>
+  <text class="sig" text-anchor="end" dominant-baseline="middle" transform="translate(950,1251) rotate(-90)">ram_b_en_o</text>
+  <line class="w" x1="1020" y1="1165" x2="1020" y2="1245" marker-end="url(#ah)"/>
+  <text class="prt" x="1020" y="1157" text-anchor="middle">b_we</text>
+  <text class="sig" text-anchor="end" dominant-baseline="middle" transform="translate(1020,1251) rotate(-90)">ram_b_we_o[3:0]</text>
+  <line class="w" x1="1090" y1="1165" x2="1090" y2="1245" marker-end="url(#ah)"/>
+  <text class="prt" x="1090" y="1157" text-anchor="middle">b_addr</text>
+  <text class="sig" text-anchor="end" dominant-baseline="middle" transform="translate(1090,1251) rotate(-90)">ram_b_addr_o[13:0]</text>
+  <line class="w" x1="1170" y1="1165" x2="1170" y2="1245" marker-end="url(#ah)"/>
+  <text class="prt" x="1170" y="1157" text-anchor="middle">b_wdata</text>
+  <text class="sig" text-anchor="end" dominant-baseline="middle" transform="translate(1170,1251) rotate(-90)">ram_b_wdata_o[31:0]</text>
+  <line class="w" x1="1250" y1="1245" x2="1250" y2="1165" marker-end="url(#ah)"/>
+  <text class="prt" x="1250" y="1157" text-anchor="middle">b_rdata</text>
+  <text class="sig" text-anchor="end" dominant-baseline="middle" transform="translate(1250,1251) rotate(-90)">ram_b_rdata_i[31:0]</text>
+  <text class="grp" x="400" y="1445" text-anchor="middle">para a Dual-Port RAM · Porta A (Core)</text>
+  <text class="grp" x="1110" y="1445" text-anchor="middle">para a Dual-Port RAM · Porta B (DMA)</text>
+  <text class="note" x="880" y="1473" text-anchor="middle">Larguras com os parâmetros padrão: ADDR_WIDTH = 32, DATA_WIDTH = 32, RAM_ADDR_WIDTH = 14, DMA_CNT_WIDTH = 16. Cada traço grosso é um canal AXI4-Lite completo; a seta indica o sentido do dado (o ready volta no sentido oposto).</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTplNTJiNDQ1MS1mNzRmLTQyZDUtODJkZS04ZjU4ZjA0ZTRlOTYAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaMdd0r2ISHuoULv4u3xXgMoAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDozMDczMjZjYS1kOWQ3LTRkOTgtODdjNS1iNzM2YTUyOWZlMDlscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoQpfKQijATDa8AmWI625WrwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggQQkFQKI8esOaoJ5IsYJFkSa9CuIar+2D5XKwphFEeCOkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaPj+G3zDo6lbV5D6BPDKqmMAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYINkIa9obvTlQ5eSu1WAR3pG+h/dOC78EDKmso+j0rhiyZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GU8hZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmU1MmI0NDUxLWY3NGYtNDJkNS04MmRlLThmNThmMDRlNGU5Ni9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjFkMDlhMWQyLWZmYzktNDc0My05YTFjLWZjMTIzOTY2YmFkZnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBBCQVAojx6w5qgnkixgkWRJr0K4hqv7YPlcrCmEUR4I6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggEML+fK9iBrCR13CyDcmVYap3WxbVdykKt8wv3OgjH2qiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggKj/srG67p75QeljuTVYQgr+d0qGKM3GIfHWGUkNxrD50Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQEnRlAu6gX5oDGtiNEvexS2ng+SRZ1ngcCOEHaBXZYJ/Sg/fU5q/Ur5ipqbyGiI/FWwW55MqduHja4Aar9Dr31Q=</c2pa:manifest></metadata></svg>
