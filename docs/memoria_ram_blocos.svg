@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1010" width="1200" height="1010" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#000"/>
+    </marker>
+    <style>
+      .w   { stroke:#000; stroke-width:1.6; fill:none; }
+      .box { stroke:#000; stroke-width:1.6; fill:#fff; }
+      .sig { font-family: Consolas, "Courier New", monospace; font-size:12px; fill:#000; }
+      .prt { font-family: Consolas, "Courier New", monospace; font-size:11px; font-weight:bold; fill:#000; }
+      .grp { font-size:13px; font-style:italic; fill:#333; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="1010" fill="#fff"/>
+  <text x="600" y="26" text-anchor="middle" font-size="19" font-weight="bold">Diagrama em blocos da Memória RAM (bus_arbiter + dual_port_ram)</text>
+
+  <!-- Grupos de entrada -->
+  <text x="350" y="54" text-anchor="middle" class="grp">do Core RV32I (via memory_decoder)</text>
+  <text x="850" y="54" text-anchor="middle" class="grp">do DMA (dma_controller)</text>
+
+  <!-- Bloco externo -->
+  <rect x="80" y="195" width="1040" height="625" fill="none" stroke="#000" stroke-width="2.4"/>
+  <text x="92" y="217" font-size="15" font-weight="bold">Memória RAM</text>
+
+  <!-- ===== Entradas do topo: Core ===== -->
+  <g class="w" marker-end="url(#ah)">
+    <line x1="230" y1="185" x2="230" y2="240"/>
+    <line x1="290" y1="185" x2="290" y2="240"/>
+    <line x1="350" y1="185" x2="350" y2="240"/>
+    <line x1="410" y1="185" x2="410" y2="240"/>
+    <line x1="470" y1="185" x2="470" y2="240"/>
+    <line x1="730" y1="185" x2="730" y2="240"/>
+    <line x1="790" y1="185" x2="790" y2="240"/>
+    <line x1="850" y1="185" x2="850" y2="240"/>
+    <line x1="910" y1="185" x2="910" y2="240"/>
+    <line x1="970" y1="185" x2="970" y2="240"/>
+  </g>
+  <g class="sig" dominant-baseline="middle">
+    <text transform="translate(230,180) rotate(-90)">core_req</text>
+    <text transform="translate(290,180) rotate(-90)">core_we</text>
+    <text transform="translate(350,180) rotate(-90)">core_be[3:0]</text>
+    <text transform="translate(410,180) rotate(-90)">core_addr[15:0]</text>
+    <text transform="translate(470,180) rotate(-90)">core_wdata[31:0]</text>
+    <text transform="translate(730,180) rotate(-90)">dma_req</text>
+    <text transform="translate(790,180) rotate(-90)">dma_we</text>
+    <text transform="translate(850,180) rotate(-90)">dma_be[3:0]</text>
+    <text transform="translate(910,180) rotate(-90)">dma_addr[31:0]</text>
+    <text transform="translate(970,180) rotate(-90)">dma_wdata[31:0]</text>
+  </g>
+
+  <!-- ===== bus_arbiter ===== -->
+  <rect class="box" x="170" y="240" width="860" height="180"/>
+  <g class="prt" text-anchor="middle">
+    <text x="230" y="258">req</text><text x="290" y="258">we</text><text x="350" y="258">be</text>
+    <text x="410" y="258">addr</text><text x="470" y="258">wdata</text>
+    <text x="730" y="258">req</text><text x="790" y="258">we</text><text x="850" y="258">be</text>
+    <text x="910" y="258">addr</text><text x="970" y="258">wdata</text>
+    <text x="230" y="412">a_en</text><text x="290" y="412">a_we</text><text x="350" y="412">a_addr</text>
+    <text x="410" y="412">a_wdata</text><text x="470" y="412">a_rdata</text>
+    <text x="730" y="412">b_en</text><text x="790" y="412">b_we</text><text x="850" y="412">b_addr</text>
+    <text x="910" y="412">b_wdata</text><text x="970" y="412">b_rdata</text>
+  </g>
+  <g class="prt">
+    <text x="178" y="294">rdata</text><text x="178" y="344">ready</text>
+    <text x="1022" y="294" text-anchor="end">rdata</text><text x="1022" y="344" text-anchor="end">ready</text>
+  </g>
+  <text x="600" y="300" text-anchor="middle" font-size="20" font-weight="bold">bus_arbiter</text>
+  <text x="600" y="320" text-anchor="middle" font-size="12" fill="#333">(combinacional · DMA tem prioridade)</text>
+  <text x="600" y="352" text-anchor="middle" class="sig" font-size="11">write_conflict = core_we · dma_we · (core_word == dma_word)</text>
+  <text x="600" y="370" text-anchor="middle" class="sig" font-size="11">core_ready = !write_conflict   ;   dma_ready = 1</text>
+
+  <!-- ===== Ligações árbitro -> RAM ===== -->
+  <g class="w" marker-end="url(#ah)">
+    <line x1="230" y1="420" x2="230" y2="570"/>
+    <line x1="290" y1="420" x2="290" y2="570"/>
+    <line x1="350" y1="420" x2="350" y2="570"/>
+    <line x1="410" y1="420" x2="410" y2="570"/>
+    <line x1="470" y1="570" x2="470" y2="420"/>
+    <line x1="730" y1="420" x2="730" y2="570"/>
+    <line x1="790" y1="420" x2="790" y2="570"/>
+    <line x1="850" y1="420" x2="850" y2="570"/>
+    <line x1="910" y1="420" x2="910" y2="570"/>
+    <line x1="970" y1="570" x2="970" y2="420"/>
+  </g>
+  <g class="sig" text-anchor="middle" dominant-baseline="middle" font-size="11">
+    <text transform="translate(240,495) rotate(-90)">ram_a_en</text>
+    <text transform="translate(300,495) rotate(-90)">ram_a_we[3:0]</text>
+    <text transform="translate(360,495) rotate(-90)">ram_a_addr[13:0]</text>
+    <text transform="translate(420,495) rotate(-90)">ram_a_wdata[31:0]</text>
+    <text transform="translate(480,495) rotate(-90)">ram_a_rdata[31:0]</text>
+    <text transform="translate(740,495) rotate(-90)">ram_b_en</text>
+    <text transform="translate(800,495) rotate(-90)">ram_b_we[3:0]</text>
+    <text transform="translate(860,495) rotate(-90)">ram_b_addr[13:0]</text>
+    <text transform="translate(920,495) rotate(-90)">ram_b_wdata[31:0]</text>
+    <text transform="translate(980,495) rotate(-90)">ram_b_rdata[31:0]</text>
+  </g>
+
+  <!-- ===== dual_port_ram ===== -->
+  <rect class="box" x="170" y="570" width="860" height="170"/>
+  <g class="prt" text-anchor="middle">
+    <text x="230" y="588">a_en</text><text x="290" y="588">a_we</text><text x="350" y="588">a_addr</text>
+    <text x="410" y="588">a_wdata</text><text x="470" y="588">a_rdata</text>
+    <text x="730" y="588">b_en</text><text x="790" y="588">b_we</text><text x="850" y="588">b_addr</text>
+    <text x="910" y="588">b_wdata</text><text x="970" y="588">b_rdata</text>
+  </g>
+  <text x="600" y="640" text-anchor="middle" font-size="20" font-weight="bold">dual_port_ram</text>
+  <text x="600" y="662" text-anchor="middle" font-size="12" fill="#333">16384 × 32 bits (64 KB) · síncrona · read-first</text>
+  <text x="350" y="700" text-anchor="middle" font-size="17" font-weight="bold">Porta A</text>
+  <text x="850" y="700" text-anchor="middle" font-size="17" font-weight="bold">Porta B</text>
+  <path d="M588,740 L600,724 L612,740" class="w"/>
+  <text x="600" y="716" text-anchor="middle" class="prt">clk</text>
+
+  <!-- ===== Saídas ===== -->
+  <g class="w">
+    <polyline points="170,290 110,290 110,860" marker-end="url(#ah)"/>
+    <polyline points="170,340 140,340 140,860" marker-end="url(#ah)"/>
+    <polyline points="1030,290 1090,290 1090,860" marker-end="url(#ah)"/>
+    <polyline points="1030,340 1060,340 1060,860" marker-end="url(#ah)"/>
+    <line x1="600" y1="890" x2="600" y2="742" marker-end="url(#ah)"/>
+  </g>
+  <g class="sig" dominant-baseline="middle" text-anchor="end">
+    <text transform="translate(110,866) rotate(-90)">core_rdata[31:0]</text>
+    <text transform="translate(140,866) rotate(-90)">core_ready</text>
+    <text transform="translate(1060,866) rotate(-90)">dma_ready</text>
+    <text transform="translate(1090,866) rotate(-90)">dma_rdata[31:0]</text>
+  </g>
+  <text x="600" y="910" text-anchor="middle" class="sig" font-weight="bold">clk_i</text>
+  <text x="235" y="995" class="grp">para o Core</text>
+  <text x="965" y="995" class="grp" text-anchor="end">para o DMA</text>
+  <text x="600" y="995" text-anchor="middle" font-size="11" fill="#555">Larguras com os parâmetros padrão: RAM_ADDR_WIDTH = 14, DATA_WIDTH = 32</text>
+</svg>

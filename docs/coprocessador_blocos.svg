@@ -1,0 +1,273 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 1240" width="1640" height="1240" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#000"/></marker>
+    <marker id="sm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker>
+    <style>
+      .w    { stroke:#000; stroke-width:1.5; fill:none; }
+      .thin { stroke:#555; stroke-width:1; }
+      .box  { stroke:#000; stroke-width:1.6; fill:#fff; }
+      .sig  { font-family:Consolas,"Courier New",monospace; font-size:12px; fill:#000; }
+      .isig { font-family:Consolas,"Courier New",monospace; font-size:10.5px; fill:#000; }
+      .ttl  { font-size:15px; font-weight:bold; fill:#000; }
+      .otl  { font-size:16px; font-weight:bold; fill:#000; }
+      .dsc  { font-size:11.5px; fill:#333; }
+      .pe   { font-size:9px; fill:#333; }
+      .grp  { font-size:13px; font-style:italic; fill:#333; }
+      .ch   { font-size:10px; font-weight:bold; fill:#555; }
+      .note { font-size:12px; fill:#555; }
+    </style>
+  </defs>
+  <rect width="1640" height="1240" fill="#fff"/>
+  <text x="820.0" y="40" text-anchor="middle" font-size="21" font-weight="bold">Diagrama em blocos do Coprocessador de Matriz Sistólica (systolic_coprocessor)</text>
+    <rect x="270" y="80" width="1070" height="1090" fill="none" stroke="#000" stroke-width="2.6"/>
+  <text class="otl" x="282" y="102" text-anchor="start">systolic_coprocessor</text>
+  <rect class="box" x="310" y="120" width="220" height="320"/>
+  <text class="ttl" x="420.0" y="240" text-anchor="middle">coproc_regs</text>
+  <text class="dsc" x="420.0" y="262" text-anchor="middle">CTRL · STATUS</text>
+  <text class="dsc" x="420.0" y="279" text-anchor="middle">ADDR_A · ADDR_B · ADDR_C</text>
+  <text class="dsc" x="420.0" y="296" text-anchor="middle">DIM_M · DIM_N · DIM_K</text>
+  <text class="dsc" x="420.0" y="313" text-anchor="middle">irq = DONE &amp; IRQ_EN</text>
+  <rect class="box" x="640" y="120" width="240" height="340"/>
+  <text class="ttl" x="760.0" y="248" text-anchor="middle">coproc_fsm</text>
+  <text class="dsc" x="760.0" y="270" text-anchor="middle">IDLE</text>
+  <text class="dsc" x="760.0" y="287" text-anchor="middle">CFG/WAIT_DMA_A</text>
+  <text class="dsc" x="760.0" y="304" text-anchor="middle">CFG/WAIT_DMA_B</text>
+  <text class="dsc" x="760.0" y="321" text-anchor="middle">COMPUTE (3N−2 ciclos)</text>
+  <text class="dsc" x="760.0" y="338" text-anchor="middle">DRAIN_C (1 + N ciclos)</text>
+  <text class="dsc" x="760.0" y="355" text-anchor="middle">CFG/WAIT_DMA_C</text>
+  <text class="dsc" x="760.0" y="372" text-anchor="middle">DONE → IDLE</text>
+  <rect class="box" x="1010" y="120" width="210" height="320"/>
+  <text class="ttl" x="1115.0" y="350" text-anchor="middle">coproc_dma_ctrl</text>
+  <text class="dsc" x="1115.0" y="372" text-anchor="middle">escreve MEM_ADDR, AXI_ADDR,</text>
+  <text class="dsc" x="1115.0" y="389" text-anchor="middle">XFER_LEN e CTRL do DMA;</text>
+  <text class="dsc" x="1115.0" y="406" text-anchor="middle">polling de STATUS.DONE</text>
+  <text class="dsc" x="1115.0" y="423" text-anchor="middle">e limpeza W1C</text>
+  <rect class="box" x="310" y="620" width="190" height="240"/>
+  <text class="ttl" x="405.0" y="650" text-anchor="middle">coproc_input_skew_buf</text>
+  <text class="dsc" x="405.0" y="672" text-anchor="middle">mem_a, mem_b (N²×32)</text>
+  <text class="dsc" x="405.0" y="689" text-anchor="middle">linha i de A: atraso i</text>
+  <text class="dsc" x="405.0" y="706" text-anchor="middle">coluna j de B: atraso j</text>
+  <rect class="box" x="850" y="620" width="170" height="240"/>
+  <text class="ttl" x="935.0" y="690" text-anchor="middle">coproc_output_buf</text>
+  <text class="dsc" x="935.0" y="712" text-anchor="middle">mem_c (N²×32)</text>
+  <text class="dsc" x="935.0" y="729" text-anchor="middle">leitura linear</text>
+  <text class="dsc" x="935.0" y="746" text-anchor="middle">row-major</text>
+  <rect class="box" x="1100" y="560" width="150" height="550"/>
+  <text class="ttl" x="1175.0" y="690" text-anchor="middle">coproc_axi_slave</text>
+  <text class="dsc" x="1175.0" y="720" text-anchor="middle">0x2000_0000 IN_A  (W)</text>
+  <text class="dsc" x="1175.0" y="737" text-anchor="middle">0x2000_0004 IN_B  (W)</text>
+  <text class="dsc" x="1175.0" y="754" text-anchor="middle">0x2000_0008 OUT_C (R)</text>
+  <text class="dsc" x="1175.0" y="771" text-anchor="middle">outros → SLVERR</text>
+  <text class="dsc" x="1175.0" y="788" text-anchor="middle"></text>
+  <text class="dsc" x="1175.0" y="805" text-anchor="middle">reset: soft_rst</text>
+  <text class="dsc" x="1175.0" y="822" text-anchor="middle">| dma_rst_busy</text>
+  <rect class="box" x="580" y="620" width="220" height="240"/>
+  <text class="ttl" x="690.0" y="662" text-anchor="middle">systolic_array</text>
+  <text class="dsc" x="690.0" y="680" text-anchor="middle">N×N pe_mac (Output-Stationary)</text>
+  <rect x="626" y="700" width="26" height="26" fill="#fff" stroke="#000" stroke-width="1.1"/>
+  <text class="pe" x="639.0" y="717" text-anchor="middle">PE</text>
+  <line class="thin" x1="652" y1="713.0" x2="662" y2="713.0" marker-end="url(#sm)"/>
+  <line class="thin" x1="639.0" y1="726" x2="639.0" y2="736" marker-end="url(#sm)"/>
+  <rect x="662" y="700" width="26" height="26" fill="#fff" stroke="#000" stroke-width="1.1"/>
+  <text class="pe" x="675.0" y="717" text-anchor="middle">PE</text>
+  <line class="thin" x1="688" y1="713.0" x2="698" y2="713.0" marker-end="url(#sm)"/>
+  <line class="thin" x1="675.0" y1="726" x2="675.0" y2="736" marker-end="url(#sm)"/>
+  <rect x="698" y="700" width="26" height="26" fill="#fff" stroke="#000" stroke-width="1.1"/>
+  <text class="pe" x="711.0" y="717" text-anchor="middle">PE</text>
+  <line class="thin" x1="724" y1="713.0" x2="734" y2="713.0" marker-end="url(#sm)"/>
+  <line class="thin" x1="711.0" y1="726" x2="711.0" y2="736" marker-end="url(#sm)"/>
+  <rect x="734" y="700" width="26" height="26" fill="#fff" stroke="#000" stroke-width="1.1"/>
+  <text class="pe" x="747.0" y="717" text-anchor="middle">PE</text>
+  <line class="thin" x1="747.0" y1="726" x2="747.0" y2="736" marker-end="url(#sm)"/>
+  <rect x="626" y="736" width="26" height="26" fill="#fff" stroke="#000" stroke-width="1.1"/>
+  <text class="pe" x="639.0" y="753" text-anchor="middle">PE</text>
+  <line class="thin" x1="652" y1="749.0" x2="662" y2="749.0" marker-end="url(#sm)"/>
+  <line class="thin" x1="639.0" y1="762" x2="639.0" y2="772" marker-end="url(#sm)"/>
+  <rect x="662" y="736" width="26" height="26" fill="#fff" stroke="#000" stroke-width="1.1"/>
+  <text class="pe" x="675.0" y="753" text-anchor="middle">PE</text>
+  <line class="thin" x1="688" y1="749.0" x2="698" y2="749.0" marker-end="url(#sm)"/>
+  <line class="thin" x1="675.0" y1="762" x2="675.0" y2="772" marker-end="url(#sm)"/>
+  <rect x="698" y="736" width="26" height="26" fill="#fff" stroke="#000" stroke-width="1.1"/>
+  <text class="pe" x="711.0" y="753" text-anchor="middle">PE</text>
+  <line class="thin" x1="724" y1="749.0" x2="734" y2="749.0" marker-end="url(#sm)"/>
+  <line class="thin" x1="711.0" y1="762" x2="711.0" y2="772" marker-end="url(#sm)"/>
+  <rect x="734" y="736" width="26" height="26" fill="#fff" stroke="#000" stroke-width="1.1"/>
+  <text class="pe" x="747.0" y="753" text-anchor="middle">PE</text>
+  <line class="thin" x1="747.0" y1="762" x2="747.0" y2="772" marker-end="url(#sm)"/>
+  <rect x="626" y="772" width="26" height="26" fill="#fff" stroke="#000" stroke-width="1.1"/>
+  <text class="pe" x="639.0" y="789" text-anchor="middle">PE</text>
+  <line class="thin" x1="652" y1="785.0" x2="662" y2="785.0" marker-end="url(#sm)"/>
+  <line class="thin" x1="639.0" y1="798" x2="639.0" y2="808" marker-end="url(#sm)"/>
+  <rect x="662" y="772" width="26" height="26" fill="#fff" stroke="#000" stroke-width="1.1"/>
+  <text class="pe" x="675.0" y="789" text-anchor="middle">PE</text>
+  <line class="thin" x1="688" y1="785.0" x2="698" y2="785.0" marker-end="url(#sm)"/>
+  <line class="thin" x1="675.0" y1="798" x2="675.0" y2="808" marker-end="url(#sm)"/>
+  <rect x="698" y="772" width="26" height="26" fill="#fff" stroke="#000" stroke-width="1.1"/>
+  <text class="pe" x="711.0" y="789" text-anchor="middle">PE</text>
+  <line class="thin" x1="724" y1="785.0" x2="734" y2="785.0" marker-end="url(#sm)"/>
+  <line class="thin" x1="711.0" y1="798" x2="711.0" y2="808" marker-end="url(#sm)"/>
+  <rect x="734" y="772" width="26" height="26" fill="#fff" stroke="#000" stroke-width="1.1"/>
+  <text class="pe" x="747.0" y="789" text-anchor="middle">PE</text>
+  <line class="thin" x1="747.0" y1="798" x2="747.0" y2="808" marker-end="url(#sm)"/>
+  <rect x="626" y="808" width="26" height="26" fill="#fff" stroke="#000" stroke-width="1.1"/>
+  <text class="pe" x="639.0" y="825" text-anchor="middle">PE</text>
+  <line class="thin" x1="652" y1="821.0" x2="662" y2="821.0" marker-end="url(#sm)"/>
+  <rect x="662" y="808" width="26" height="26" fill="#fff" stroke="#000" stroke-width="1.1"/>
+  <text class="pe" x="675.0" y="825" text-anchor="middle">PE</text>
+  <line class="thin" x1="688" y1="821.0" x2="698" y2="821.0" marker-end="url(#sm)"/>
+  <rect x="698" y="808" width="26" height="26" fill="#fff" stroke="#000" stroke-width="1.1"/>
+  <text class="pe" x="711.0" y="825" text-anchor="middle">PE</text>
+  <line class="thin" x1="724" y1="821.0" x2="734" y2="821.0" marker-end="url(#sm)"/>
+  <rect x="734" y="808" width="26" height="26" fill="#fff" stroke="#000" stroke-width="1.1"/>
+  <text class="pe" x="747.0" y="825" text-anchor="middle">PE</text>
+  <text class="grp" x="40" y="132" text-anchor="start">MMIO do Core (via memory_decoder)</text>
+  <polyline class="w" points="40,160 310,160" marker-end="url(#ah)"/>
+  <text class="sig" x="48" y="155" text-anchor="start">coproc_cfg_req_i</text>
+  <polyline class="w" points="40,190 310,190" marker-end="url(#ah)"/>
+  <text class="sig" x="48" y="185" text-anchor="start">coproc_cfg_we_i</text>
+  <polyline class="w" points="40,220 310,220" marker-end="url(#ah)"/>
+  <text class="sig" x="48" y="215" text-anchor="start">coproc_cfg_be_i[3:0]</text>
+  <polyline class="w" points="40,250 310,250" marker-end="url(#ah)"/>
+  <text class="sig" x="48" y="245" text-anchor="start">coproc_cfg_addr_i[7:0]</text>
+  <polyline class="w" points="40,280 310,280" marker-end="url(#ah)"/>
+  <text class="sig" x="48" y="275" text-anchor="start">coproc_cfg_wdata_i[31:0]</text>
+  <polyline class="w" points="310,322 40,322" marker-end="url(#ah)"/>
+  <text class="sig" x="48" y="317" text-anchor="start">coproc_cfg_rdata_o[31:0]</text>
+  <polyline class="w" points="310,352 40,352" marker-end="url(#ah)"/>
+  <text class="sig" x="48" y="347" text-anchor="start">coproc_cfg_ready_o</text>
+  <text class="grp" x="40" y="382" text-anchor="start">Interrupção (para o core_rv32i)</text>
+  <polyline class="w" points="310,410 40,410" marker-end="url(#ah)"/>
+  <text class="sig" x="48" y="405" text-anchor="start">irq_o</text>
+  <text class="grp" x="1620" y="132" text-anchor="end">Configuração do DMA (dma_controller)</text>
+  <polyline class="w" points="1220,160 1620,160" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="155" text-anchor="end">dma_cfg_req_o</text>
+  <polyline class="w" points="1220,190 1620,190" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="185" text-anchor="end">dma_cfg_we_o</text>
+  <polyline class="w" points="1220,220 1620,220" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="215" text-anchor="end">dma_cfg_be_o[3:0]</text>
+  <polyline class="w" points="1220,250 1620,250" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="245" text-anchor="end">dma_cfg_addr_o[7:0]</text>
+  <polyline class="w" points="1220,280 1620,280" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="275" text-anchor="end">dma_cfg_wdata_o[31:0]</text>
+  <polyline class="w" points="1620,322 1220,322" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="317" text-anchor="end">dma_cfg_rdata_i[31:0]</text>
+  <polyline class="w" points="1620,352 1220,352" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="347" text-anchor="end">dma_cfg_ready_i</text>
+  <text class="grp" x="1620" y="560" text-anchor="end">AXI4-Lite slave (do dma_controller)</text>
+  <text class="ch" x="1268" y="583" text-anchor="start">AW</text>
+  <polyline class="w" points="1620,588 1250,588" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="583" text-anchor="end">s_axi_awaddr_i[31:0]</text>
+  <polyline class="w" points="1620,613 1250,613" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="608" text-anchor="end">s_axi_awprot_i[2:0]</text>
+  <polyline class="w" points="1620,638 1250,638" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="633" text-anchor="end">s_axi_awvalid_i</text>
+  <polyline class="w" points="1250,663 1620,663" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="658" text-anchor="end">s_axi_awready_o</text>
+  <text class="ch" x="1268" y="693" text-anchor="start">W</text>
+  <polyline class="w" points="1620,698 1250,698" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="693" text-anchor="end">s_axi_wdata_i[31:0]</text>
+  <polyline class="w" points="1620,723 1250,723" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="718" text-anchor="end">s_axi_wstrb_i[3:0]</text>
+  <polyline class="w" points="1620,748 1250,748" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="743" text-anchor="end">s_axi_wvalid_i</text>
+  <polyline class="w" points="1250,773 1620,773" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="768" text-anchor="end">s_axi_wready_o</text>
+  <text class="ch" x="1268" y="803" text-anchor="start">B</text>
+  <polyline class="w" points="1250,808 1620,808" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="803" text-anchor="end">s_axi_bresp_o[1:0]</text>
+  <polyline class="w" points="1250,833 1620,833" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="828" text-anchor="end">s_axi_bvalid_o</text>
+  <polyline class="w" points="1620,858 1250,858" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="853" text-anchor="end">s_axi_bready_i</text>
+  <text class="ch" x="1268" y="888" text-anchor="start">AR</text>
+  <polyline class="w" points="1620,893 1250,893" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="888" text-anchor="end">s_axi_araddr_i[31:0]</text>
+  <polyline class="w" points="1620,918 1250,918" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="913" text-anchor="end">s_axi_arprot_i[2:0]</text>
+  <polyline class="w" points="1620,943 1250,943" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="938" text-anchor="end">s_axi_arvalid_i</text>
+  <polyline class="w" points="1250,968 1620,968" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="963" text-anchor="end">s_axi_arready_o</text>
+  <text class="ch" x="1268" y="998" text-anchor="start">R</text>
+  <polyline class="w" points="1250,1003 1620,1003" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="998" text-anchor="end">s_axi_rdata_o[31:0]</text>
+  <polyline class="w" points="1250,1028 1620,1028" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="1023" text-anchor="end">s_axi_rresp_o[1:0]</text>
+  <polyline class="w" points="1250,1053 1620,1053" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="1048" text-anchor="end">s_axi_rvalid_o</text>
+  <polyline class="w" points="1620,1078 1250,1078" marker-end="url(#ah)"/>
+  <text class="sig" x="1612" y="1073" text-anchor="end">s_axi_rready_i</text>
+  <polyline class="w" points="40,1120 300,1120" marker-end="url(#ah)"/>
+  <text class="sig" x="48" y="1115" text-anchor="start">clk_i</text>
+  <polyline class="w" points="40,1146 300,1146" marker-end="url(#ah)"/>
+  <text class="sig" x="48" y="1141" text-anchor="start">rst_n_i</text>
+  <text class="dsc" x="306" y="1137" text-anchor="start">para todos os blocos</text>
+  <polyline class="w" points="530,165 640,165" marker-end="url(#ah)"/>
+  <text class="isig" x="585.0" y="160" text-anchor="middle">start_pulse</text>
+  <polyline class="w" points="530,195 640,195" marker-end="url(#ah)"/>
+  <text class="isig" x="585.0" y="190" text-anchor="middle">soft_rst</text>
+  <polyline class="w" points="530,225 640,225" marker-end="url(#ah)"/>
+  <text class="isig" x="585.0" y="220" text-anchor="middle">addr_a[31:0]</text>
+  <polyline class="w" points="530,255 640,255" marker-end="url(#ah)"/>
+  <text class="isig" x="585.0" y="250" text-anchor="middle">addr_b[31:0]</text>
+  <polyline class="w" points="530,285 640,285" marker-end="url(#ah)"/>
+  <text class="isig" x="585.0" y="280" text-anchor="middle">addr_c[31:0]</text>
+  <polyline class="w" points="640,340 530,340" marker-end="url(#ah)"/>
+  <text class="isig" x="585.0" y="335" text-anchor="middle">busy</text>
+  <polyline class="w" points="640,370 530,370" marker-end="url(#ah)"/>
+  <text class="isig" x="585.0" y="365" text-anchor="middle">done_pulse</text>
+  <polyline class="w" points="640,400 530,400" marker-end="url(#ah)"/>
+  <text class="isig" x="585.0" y="395" text-anchor="middle">err_pulse</text>
+  <circle cx="540" cy="195" r="3.2" fill="#000"/>
+  <polyline class="w" points="540,195 540,100 1060,100 1060,120" marker-end="url(#ah)"/>
+  <text class="isig" x="830" y="95" text-anchor="middle">soft_rst</text>
+  <polyline class="w" points="880,165 1010,165" marker-end="url(#ah)"/>
+  <text class="isig" x="945.0" y="160" text-anchor="middle">cmd_start</text>
+  <polyline class="w" points="880,195 1010,195" marker-end="url(#ah)"/>
+  <text class="isig" x="945.0" y="190" text-anchor="middle">cmd_dir</text>
+  <polyline class="w" points="880,225 1010,225" marker-end="url(#ah)"/>
+  <text class="isig" x="945.0" y="220" text-anchor="middle">cmd_mem_addr[31:0]</text>
+  <polyline class="w" points="880,255 1010,255" marker-end="url(#ah)"/>
+  <text class="isig" x="945.0" y="250" text-anchor="middle">cmd_axi_addr[31:0]</text>
+  <polyline class="w" points="880,285 1010,285" marker-end="url(#ah)"/>
+  <text class="isig" x="945.0" y="280" text-anchor="middle">cmd_len[15:0]</text>
+  <polyline class="w" points="1010,340 880,340" marker-end="url(#ah)"/>
+  <text class="isig" x="945.0" y="335" text-anchor="middle">cmd_done</text>
+  <polyline class="w" points="1010,370 880,370" marker-end="url(#ah)"/>
+  <text class="isig" x="945.0" y="365" text-anchor="middle">cmd_err</text>
+  <polyline class="w" points="1160,440 1160,560" marker-end="url(#ah)"/>
+  <text class="isig" text-anchor="middle" transform="translate(1172,500) rotate(-90)" dominant-baseline="middle">dma_rst_busy</text>
+  <text class="isig" text-anchor="end" transform="translate(664,468) rotate(-90)" dominant-baseline="middle">buf_clear</text>
+  <text class="isig" text-anchor="end" transform="translate(694,468) rotate(-90)" dominant-baseline="middle">skew_en</text>
+  <text class="isig" text-anchor="end" transform="translate(724,468) rotate(-90)" dominant-baseline="middle">array_clr</text>
+  <text class="isig" text-anchor="end" transform="translate(754,468) rotate(-90)" dominant-baseline="middle">array_en</text>
+  <text class="isig" text-anchor="end" transform="translate(784,468) rotate(-90)" dominant-baseline="middle">drain_en</text>
+  <polyline class="w" points="655,460 655,545 360,545 360,620" marker-end="url(#ah)"/>
+  <circle cx="655" cy="545" r="3.2" fill="#000"/>
+  <polyline class="w" points="655,545 930,545 930,620" marker-end="url(#ah)"/>
+  <polyline class="w" points="685,460 685,570 440,570 440,620" marker-end="url(#ah)"/>
+  <polyline class="w" points="715,460 715,620" marker-end="url(#ah)"/>
+  <polyline class="w" points="745,460 745,620" marker-end="url(#ah)"/>
+  <polyline class="w" points="775,460 775,620" marker-end="url(#ah)"/>
+  <circle cx="775" cy="590" r="3.2" fill="#000"/>
+  <polyline class="w" points="775,590 965,590 965,620" marker-end="url(#ah)"/>
+  <polyline class="w" points="500,650 545,650 545,600 605,600 605,620" marker-end="url(#ah)"/>
+  <text class="isig" x="612" y="614" text-anchor="start">b_edge [N×32]</text>
+  <polyline class="w" points="500,760 580,760" marker-end="url(#ah)"/>
+  <text class="isig" x="540.0" y="754" text-anchor="middle">a_edge</text>
+  <text class="isig" x="540.0" y="776" text-anchor="middle">[N×32]</text>
+  <polyline class="w" points="690,860 690,900 935,900 935,860" marker-end="url(#ah)"/>
+  <text class="isig" x="812" y="894" text-anchor="middle">c_drain [N×32]</text>
+  <polyline class="w" points="1020,700 1100,700" marker-end="url(#ah)"/>
+  <text class="isig" x="1060.0" y="694" text-anchor="middle">rd_c_data</text>
+  <text class="isig" x="1060.0" y="716" text-anchor="middle">[31:0]</text>
+  <polyline class="w" points="1100,760 1020,760" marker-end="url(#ah)"/>
+  <text class="isig" x="1060.0" y="754" text-anchor="middle">rd_c_en</text>
+  <polyline class="w" points="1100,980 470,980 470,860" marker-end="url(#ah)"/>
+  <text class="isig" x="800" y="975" text-anchor="middle">wr_a_en</text>
+  <polyline class="w" points="1100,1010 420,1010 420,860" marker-end="url(#ah)"/>
+  <text class="isig" x="800" y="1005" text-anchor="middle">wr_b_en</text>
+  <polyline class="w" points="1100,1040 370,1040 370,860" marker-end="url(#ah)"/>
+  <text class="isig" x="800" y="1035" text-anchor="middle">wr_data[31:0]</text>
+  <text class="note" x="820.0" y="1218" text-anchor="middle">Parâmetros: ARRAY_SIZE = N (2 a 8) · DATA_WIDTH = 32 · ROUND_MODE (0 truncamento, 1 arredondamento) · SHIFT_BITS.   [N×32] = N palavras de 32 bits (barramento achatado).</text>
+</svg>

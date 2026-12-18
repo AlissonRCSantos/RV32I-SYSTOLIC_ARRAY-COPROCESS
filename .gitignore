@@ -1,2 +1,9 @@
 *.vcd
 *.vvp
+__pycache__/
+*.pyc
+*.so
+sim/out/
+xcelium.d/
+libs/
+build/
