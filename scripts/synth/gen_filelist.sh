@@ -1,91 +1,68 @@
 #!/usr/bin/env bash
-# ==============================================================================
-# gen_filelist.sh — Varre rtl/ e monta dinamicamente a filelist de sintese
-# Uso:
-#   ./scripts/synth/gen_filelist.sh
-#   ./scripts/synth/gen_filelist.sh -o /tmp/custom_rtl_files.f
-# ==============================================================================
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-OUT_FILE="${SCRIPT_DIR}/rtl_files.f"
+# Uso: gen_filelist.sh <rtl_dir> <output_filelist> <mem_mode> [stubs_dir] [top_module]
+RTL_DIR="${1:?Erro: informe o diretorio RTL}"
+OUT_FILE="${2:?Erro: informe o caminho do filelist de saida}"
+MEM_MODE="${3:-blackbox}"
+STUBS_DIR="${4:-}"
+TOP_MODULE="${5:-soc_top}"
 
-while [[ $# -gt 0 ]]; do
-    case "$1" in
-        -o|--out)
-            OUT_FILE="$2"
-            shift 2
-            ;;
-        -h|--help)
-            echo "Uso: $0 [-o|--out CAMINHO_FILELIST]"
-            exit 0
-            ;;
-        *)
-            echo "ERRO: opcao desconhecida '$1'" >&2
-            exit 1
-            ;;
-    esac
-done
+# Arquivos de memoria a ignorar quando MEM_MODE=blackbox (ajuste se os nomes mudarem)
+MEM_EXCLUDE_REGEX='(^|/)(imem|dmem|dual_port_ram|rom|sram)[^/]*\.v$'
 
-TMP_FILE="$(mktemp)"
-trap 'rm -f "${TMP_FILE}"' EXIT
+if [[ ! -d "$RTL_DIR" ]]; then
+    echo "[ERRO] Diretorio RTL nao encontrado: $RTL_DIR" >&2
+    exit 1
+fi
 
-emit_group() {
-    local dir="$1"
-    shift
-    local last_files=("$@")
-    local abs_dir="${ROOT_DIR}/${dir}"
+mkdir -p "$(dirname "$OUT_FILE")"
+: > "$OUT_FILE"
 
-    [[ -d "${abs_dir}" ]] || return 0
+top_file=""
+count=0
 
-    local f rel base skip
-    while IFS= read -r f; do
-        rel="${f#${ROOT_DIR}/}"
-        base="$(basename "${f}")"
-        skip=0
-        for lf in "${last_files[@]:-}"; do
-            if [[ -n "${lf}" && "${base}" == "${lf}" ]]; then
-                skip=1
-                break
-            fi
-        done
-        if [[ ${skip} -eq 0 ]]; then
-            echo "${rel}" >> "${TMP_FILE}"
-        fi
-    done < <(find "${abs_dir}" -maxdepth 1 -type f \( -name "*.v" -o -name "*.sv" \) | LC_ALL=C sort)
+while IFS= read -r file; do
+    base="$(basename "$file")"
 
-    for lf in "${last_files[@]:-}"; do
-        [[ -n "${lf}" ]] || continue
-        if [[ -f "${abs_dir}/${lf}" ]]; then
-            echo "${dir}/${lf}" >> "${TMP_FILE}"
-        fi
-    done
-}
+    # Ignora testbenches ou arquivos de simulacao dentro de rtl/
+    if [[ "$file" =~ (^|/)(tb|sim|verif|bench)(/|$) ]] || [[ "$base" == *_tb.v ]]; then
+        continue
+    fi
 
-# Ordem bottom-up por subsistema (evita dependencias antes da declaracao)
-emit_group "rtl/core_rv32i"     "core_rv32i.v"
-emit_group "rtl/dma"            "dma_controller.sv"
-emit_group "rtl/memory_ram"
-emit_group "rtl/memory_front_end" "memory_front_end.v"
-emit_group "rtl/coprocessor"    "systolic_array.v" "systolic_coprocessor.v"
+    # Em modo blackbox, exclui os modelos comportamentais de memoria
+    if [[ "$MEM_MODE" == "blackbox" ]] && [[ "$file" =~ $MEM_EXCLUDE_REGEX ]]; then
+        echo "[FILELIST] Ignorando memoria (modo blackbox): $file"
+        continue
+    fi
 
-# Qualquer arquivo RTL solto em rtl/ (ex.: retrocompatibilidade)
-while IFS= read -r f; do
-    rel="${f#${ROOT_DIR}/}"
-    echo "${rel}" >> "${TMP_FILE}"
-done < <(find "${ROOT_DIR}/rtl" -maxdepth 1 -type f \( -name "*.v" -o -name "*.sv" \) | LC_ALL=C sort)
+    if [[ "$base" == "${TOP_MODULE}.v" ]]; then
+        top_file="$file"
+        continue
+    fi
 
-# Topo sempre por ultimo
-emit_group "rtl/soc"            "soc_top.v"
+    echo "$file" >> "$OUT_FILE"
+    count=$((count + 1))
+done < <(find "$RTL_DIR" -type f -name "*.v" | LC_ALL=C sort)
 
-# Garante sem duplicatas preservando a ordem
-mkdir -p "$(dirname "${OUT_FILE}")"
-{
-    echo "# Lista de arquivos RTL sintetizaveis do soc_top (gerada automaticamente por gen_filelist.sh)"
-    echo "# Exclui rtl/integracao_parcial (apenas top parcial legado)"
-    awk '!seen[$0]++' "${TMP_FILE}"
-} > "${OUT_FILE}"
+# Se houver stubs vazios (apenas portas/parametros) para blackbox, adiciona antes do topo
+if [[ "$MEM_MODE" == "blackbox" ]] && [[ -n "$STUBS_DIR" ]] && [[ -d "$STUBS_DIR" ]]; then
+    while IFS= read -r stub; do
+        echo "$stub" >> "$OUT_FILE"
+        count=$((count + 1))
+    done < <(find "$STUBS_DIR" -type f -name "*.v" | LC_ALL=C sort)
+fi
 
-COUNT="$(grep -cve '^[[:space:]]*\(#\|$\)' "${OUT_FILE}")"
-echo "Filelist gerada em ${OUT_FILE} (${COUNT} arquivos RTL)."
+if [[ -n "$top_file" ]]; then
+    echo "$top_file" >> "$OUT_FILE"
+    count=$((count + 1))
+else
+    echo "[AVISO] Arquivo do topo '${TOP_MODULE}.v' nao encontrado em $RTL_DIR." >&2
+fi
+
+if [[ "$count" -eq 0 ]]; then
+    echo "[ERRO] Nenhum arquivo .v encontrado em $RTL_DIR." >&2
+    exit 1
+fi
+
+echo "[FILELIST] Gerado com $count arquivo(s) em: $OUT_FILE"
