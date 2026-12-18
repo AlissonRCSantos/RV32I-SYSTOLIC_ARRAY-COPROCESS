@@ -7,7 +7,9 @@
 
 set_units -time ns -capacitance pF
 
-if {![info exists CLK_PERIOD_NS]} {
+if {[info exists ::env(CLK_PERIOD_NS)] && $::env(CLK_PERIOD_NS) ne ""} {
+    set CLK_PERIOD_NS $::env(CLK_PERIOD_NS)
+} elseif {![info exists CLK_PERIOD_NS]} {
     set CLK_PERIOD_NS 10.0
 }
 
