@@ -30,11 +30,14 @@ set MEM_MODE      [get_env_or_default MEM_MODE      "blackbox"]
 set CLOCK_GATING  [get_env_or_default CLOCK_GATING  "true"]
 set RUN_GUI       [get_env_or_default RUN_GUI       0]
 
+# design_power_effort aceita apenas: none | low | high | express
+set POWER_EFFORT [expr {$EFFORT eq "low" ? "low" : "high"}]
+
 file mkdir $RPT_DIR
 file mkdir $OUT_DIR
 
 ###############################################################
-## Library & Global Setup
+## Library & Global Setup (atributos de root '/')
 ###############################################################
 set_db init_lib_search_path $LIB_DIR
 set_db init_hdl_search_path $RTL_DIR
@@ -50,13 +53,9 @@ if {$MEM_MODE eq "blackbox"} {
     set_db hdl_error_on_blackbox       false
 }
 
-# Foco em Potência + Desempenho
-set_db lp_insert_clock_gating        $CLOCK_GATING
-if {$CLOCK_GATING eq "true"} {
-    set_db lp_clock_gating_min_flops 4
-}
-set_db design_power_effort           $EFFORT
-set_db opt_leakage_to_dynamic_ratio  0.5
+# Foco em Potência + Desempenho (nível root)
+set_db lp_insert_clock_gating $CLOCK_GATING
+set_db design_power_effort    $POWER_EFFORT
 
 ###############################################################
 ## Load Design (a partir do filelist.f gerado)
@@ -93,6 +92,19 @@ elaborate $TOP_MODULE -parameters $param_list
 check_design -unresolved
 
 ###############################################################
+## Atributos de Design (aplicados APÓS o elaborate)
+###############################################################
+set cur_des [get_db designs $TOP_MODULE]
+
+if {$CLOCK_GATING eq "true"} {
+    set_db $cur_des .lp_clock_gating_min_flops 4
+}
+# Balanço 50/50 entre potência estática (leakage) e dinâmica
+if {[catch {set_db $cur_des .lp_power_optimization_weight 0.5} err]} {
+    puts "AVISO: atributo lp_power_optimization_weight indisponivel: $err"
+}
+
+###############################################################
 ## Constraints Setup
 ###############################################################
 read_sdc $SDC_FILE
@@ -121,7 +133,9 @@ report_area                  > "${RPT_DIR}/report_area.txt"
 report_qor                   > "${RPT_DIR}/report_qor.txt"
 report_gates                 > "${RPT_DIR}/report_gates.txt"
 report_design_rules          > "${RPT_DIR}/report_design_rules.txt"
-report_clock_gating          > "${RPT_DIR}/report_clock_gating.txt"
+if {$CLOCK_GATING eq "true"} {
+    report_clock_gating      > "${RPT_DIR}/report_clock_gating.txt"
+}
 
 ###############################################################
 ## Outputs

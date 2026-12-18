@@ -160,4 +160,9 @@ fi
 
 genus "${GENUS_ARGS[@]}"
 
+if [[ ! -s "${OUT_DIR}/${TOP_MODULE}_netlist.v" ]]; then
+    echo "[ERRO] Sintese falhou: netlist nao foi gerada. Verifique ${LOG_DIR}/genus.log" >&2
+    exit 1
+fi
+
 echo "[OK] Sintese concluida. Relatorios em: ${RPT_DIR}"
