@@ -1,0 +1,218 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2100 1280" width="2100" height="1280" font-family="Arial, Helvetica, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker>
+<style>.w{stroke:#000;stroke-width:1.5;fill:none}.box{stroke:#000;stroke-width:1.6;fill:#fff}.sig{font-family:Consolas,"Courier New",monospace;font-size:13px}.isig{font-family:Consolas,"Courier New",monospace;font-size:11px}.ttl{font-size:15px;font-weight:bold}.otl{font-size:18px;font-weight:bold}.dsc{font-size:11.5px;fill:#333}.t{font-size:22px;font-weight:bold}.n{font-size:13px;fill:#444}</style></defs>
+<rect width="2100" height="1280" fill="#fff"/>
+<text class="t" x="1045" y="40" text-anchor="middle">Diagrama em blocos do processador RV32I com pipeline de 5 estágios (core_rv32i)</text><rect x="230" y="65" width="1630" height="1150" fill="none" stroke="#000" stroke-width="2.6"/>
+<text class="otl" x="244" y="90" text-anchor="start">core_rv32i</text>
+<rect x="550" y="220" width="36" height="720" fill="#e6e6e6" stroke="#000" stroke-width="1.6"/>
+<text class="ttl" transform="translate(573,580.0) rotate(-90)" text-anchor="middle">pipe_if_id</text>
+<rect x="860" y="220" width="36" height="720" fill="#e6e6e6" stroke="#000" stroke-width="1.6"/>
+<text class="ttl" transform="translate(883,580.0) rotate(-90)" text-anchor="middle">pipe_id_ex</text>
+<rect x="1350" y="220" width="36" height="720" fill="#e6e6e6" stroke="#000" stroke-width="1.6"/>
+<text class="ttl" transform="translate(1373,580.0) rotate(-90)" text-anchor="middle">pipe_ex_mem</text>
+<rect x="1650" y="220" width="36" height="540" fill="#e6e6e6" stroke="#000" stroke-width="1.6"/>
+<text class="ttl" transform="translate(1673,490.0) rotate(-90)" text-anchor="middle">pipe_mem_wb</text>
+<rect class="box" x="650" y="88" width="420" height="70"/>
+<text class="ttl" x="860.0" y="120.0" text-anchor="middle">hazard_control</text>
+<text class="dsc" x="860.0" y="138.0" text-anchor="middle">load-use · redirect · mem_stall · trap</text>
+<polyline class="w" points="860,158 860,190"/>
+<polyline class="w" points="485,190 1668,190"/>
+<polyline class="w" points="485,190 485,480" marker-end="url(#ah)"/>
+<text class="isig" x="479" y="232" text-anchor="end">pc_stall</text>
+<polyline class="w" points="568,190 568,220" marker-end="url(#ah)"/>
+<text class="isig" x="562" y="210" text-anchor="end">ifid_stall · ifid_flush</text>
+<polyline class="w" points="878,190 878,220" marker-end="url(#ah)"/>
+<text class="isig" x="872" y="210" text-anchor="end">idex_stall · idex_flush</text>
+<polyline class="w" points="1368,190 1368,220" marker-end="url(#ah)"/>
+<text class="isig" x="1362" y="210" text-anchor="end">exmem_stall · exmem_flush</text>
+<polyline class="w" points="1668,190 1668,220" marker-end="url(#ah)"/>
+<text class="isig" x="1662" y="210" text-anchor="end">memwb_stall</text>
+<polygon class="box" points="346,480 372,496 372,624 346,640"/>
+<text class="dsc" x="359" y="565" text-anchor="middle">PC</text>
+<polyline class="w" points="262,500 346,500" marker-end="url(#ah)"/>
+<text class="isig" x="302" y="495" text-anchor="middle">csr_mtvec</text>
+<polyline class="w" points="262,535 346,535" marker-end="url(#ah)"/>
+<text class="isig" x="302" y="530" text-anchor="middle">csr_mepc</text>
+<polyline class="w" points="262,570 346,570" marker-end="url(#ah)"/>
+<text class="isig" x="302" y="565" text-anchor="middle">br_target</text>
+<polyline class="w" points="262,605 346,605" marker-end="url(#ah)"/>
+<text class="isig" x="302" y="600" text-anchor="middle">if_pc4</text>
+<polyline class="w" points="372,560 420,560" marker-end="url(#ah)"/>
+<text class="isig" x="397" y="553" text-anchor="middle">next_pc</text>
+<rect class="box" x="420" y="480" width="86" height="160"/>
+<text class="ttl" x="463.0" y="565.0" text-anchor="middle">pc_reg</text>
+<rect class="box" x="392" y="310" width="70" height="50"/>
+<text class="ttl" x="427.0" y="340.0" text-anchor="middle">+4</text>
+<polyline class="w" points="440,480 440,360" marker-end="url(#ah)"/>
+<text class="isig" x="434" y="420" text-anchor="end">if_pc</text>
+<polyline class="w" points="462,335 550,335" marker-end="url(#ah)"/>
+<text class="isig" x="506" y="329" text-anchor="middle">if_pc4</text>
+<polyline class="w" points="506,560 550,560" marker-end="url(#ah)"/>
+<text class="isig" x="528" y="553" text-anchor="middle">if_pc</text>
+<polyline class="w" points="340,750 20,750" marker-end="url(#ah)"/>
+<text class="sig" x="28" y="745" text-anchor="start">imem_en_o</text>
+<text class="isig" x="346" y="754" text-anchor="start">= !ifid_stall</text>
+<polyline class="w" points="462,640 462,805 20,805" marker-end="url(#ah)"/>
+<text class="sig" x="28" y="800" text-anchor="start">imem_addr_o[31:0]</text>
+<polyline class="w" points="20,865 550,865" marker-end="url(#ah)"/>
+<text class="sig" x="28" y="860" text-anchor="start">imem_rdata_i[31:0]</text>
+<rect class="box" x="630" y="240" width="180" height="130"/>
+<text class="ttl" x="720.0" y="294.0" text-anchor="middle">control_unit</text>
+<text class="dsc" x="720.0" y="312.0" text-anchor="middle">decodifica opcode</text>
+<text class="dsc" x="720.0" y="328.0" text-anchor="middle">RV32I · Zicsr · MRET</text>
+<rect class="box" x="630" y="490" width="180" height="190"/>
+<text class="ttl" x="720.0" y="566.0" text-anchor="middle">reg_file</text>
+<text class="dsc" x="720.0" y="584.0" text-anchor="middle">32 × 32 bits, x0 = 0</text>
+<text class="dsc" x="720.0" y="600.0" text-anchor="middle">2 leituras, 1 escrita</text>
+<text class="dsc" x="720.0" y="616.0" text-anchor="middle">bypass interno</text>
+<rect class="box" x="630" y="760" width="180" height="90"/>
+<text class="ttl" x="720.0" y="802.0" text-anchor="middle">imm_gen</text>
+<text class="dsc" x="720.0" y="820.0" text-anchor="middle">I · S · B · U · J · uimm</text>
+<polyline class="w" points="586,305 630,305" marker-end="url(#ah)"/>
+<text class="isig" x="608" y="299" text-anchor="middle">instr</text>
+<polyline class="w" points="586,450 860,450" marker-end="url(#ah)"/>
+<text class="isig" x="733" y="444" text-anchor="middle">id_pc, id_pc4, id_valid</text>
+<polyline class="w" points="586,540 630,540" marker-end="url(#ah)"/>
+<text class="isig" x="608" y="533" text-anchor="middle">rs1</text>
+<polyline class="w" points="586,620 630,620" marker-end="url(#ah)"/>
+<text class="isig" x="608" y="613" text-anchor="middle">rs2</text>
+<polyline class="w" points="586,805 630,805" marker-end="url(#ah)"/>
+<text class="isig" x="608" y="799" text-anchor="middle">instr</text>
+<polyline class="w" points="810,305 860,305" marker-end="url(#ah)"/>
+<text class="isig" x="845" y="299" text-anchor="middle">controle</text>
+<polyline class="w" points="810,540 860,540" marker-end="url(#ah)"/>
+<text class="isig" x="845" y="534" text-anchor="middle">rs1_data</text>
+<polyline class="w" points="810,620 860,620" marker-end="url(#ah)"/>
+<text class="isig" x="845" y="614" text-anchor="middle">rs2_data</text>
+<polyline class="w" points="810,805 860,805" marker-end="url(#ah)"/>
+<text class="isig" x="845" y="799" text-anchor="middle">id_imm</text>
+<polyline class="w" points="720,730 720,680" marker-end="url(#ah)"/>
+<text class="isig" x="720" y="745" text-anchor="middle">wb_data, wb_rd, wb_reg_we</text>
+<polygon class="box" points="990,470 1016,486 1016,554 990,570"/>
+<text class="isig" x="1003" y="584" text-anchor="middle">fwd_sel_a</text>
+<polygon class="box" points="990,600 1016,616 1016,684 990,700"/>
+<text class="isig" x="1003" y="714" text-anchor="middle">fwd_sel_b</text>
+<polyline class="w" points="896,520 990,520" marker-end="url(#ah)"/>
+<text class="isig" x="945" y="514" text-anchor="middle">ex_rs1</text>
+<polyline class="w" points="896,650 990,650" marker-end="url(#ah)"/>
+<text class="isig" x="945" y="644" text-anchor="middle">ex_rs2</text>
+<polyline class="w" points="958,490 990,490" marker-end="url(#ah)"/>
+<text class="isig" x="954" y="493" text-anchor="end">wb_data</text>
+<polyline class="w" points="958,550 990,550" marker-end="url(#ah)"/>
+<text class="isig" x="954" y="553" text-anchor="end">mem_fwd</text>
+<polyline class="w" points="958,620 990,620" marker-end="url(#ah)"/>
+<text class="isig" x="954" y="623" text-anchor="end">wb_data</text>
+<polyline class="w" points="958,680 990,680" marker-end="url(#ah)"/>
+<text class="isig" x="954" y="683" text-anchor="end">mem_fwd</text>
+<polygon class="box" points="1070,470 1096,486 1096,544 1070,560"/>
+<polygon class="box" points="1070,600 1096,616 1096,674 1070,690"/>
+<polyline class="w" points="1016,520 1070,520" marker-end="url(#ah)"/>
+<text class="isig" x="1043" y="514" text-anchor="middle">fwd_a</text>
+<polyline class="w" points="1016,650 1070,650" marker-end="url(#ah)"/>
+<text class="isig" x="1025" y="644" text-anchor="middle">fwd_b</text>
+<polyline class="w" points="1045,490 1070,490" marker-end="url(#ah)"/>
+<text class="isig" x="1041" y="493" text-anchor="end">ex_pc</text>
+<polyline class="w" points="1045,670 1070,670" marker-end="url(#ah)"/>
+<text class="isig" x="1041" y="673" text-anchor="end">ex_imm</text>
+<polygon class="box" points="1140,480 1230,530 1230,620 1140,670 1140,595 1158,575 1140,555"/>
+<text class="ttl" x="1195" y="580" text-anchor="middle">alu</text>
+<polyline class="w" points="1096,515 1140,515" marker-end="url(#ah)"/>
+<polyline class="w" points="1096,645 1120,645 1120,630 1140,630" marker-end="url(#ah)"/>
+<rect class="box" x="1120" y="385" width="120" height="50"/>
+<text class="ttl" x="1180.0" y="415.0" text-anchor="middle">alu_control</text>
+<polyline class="w" points="1185,435 1185,505" marker-end="url(#ah)"/>
+<text class="isig" x="1191" y="465" text-anchor="start">alu_ctrl</text>
+<rect class="box" x="1035" y="230" width="160" height="100"/>
+<text class="ttl" x="1115.0" y="269.0" text-anchor="middle">branch_unit</text>
+<text class="dsc" x="1115.0" y="287.0" text-anchor="middle">BEQ … BGEU</text>
+<text class="dsc" x="1115.0" y="303.0" text-anchor="middle">JAL · JALR</text>
+<polyline class="w" points="896,260 1035,260" marker-end="url(#ah)"/>
+<text class="isig" x="975" y="254" text-anchor="middle">ex_pc, ex_imm, funct3</text>
+<polyline class="w" points="896,305 1035,305" marker-end="url(#ah)"/>
+<text class="isig" x="975" y="299" text-anchor="middle">fwd_a, fwd_b</text>
+<polyline class="w" points="1195,255 1295,255" marker-end="url(#ah)"/>
+<text class="isig" x="1247" y="249" text-anchor="middle">br_redirect</text>
+<polyline class="w" points="1195,305 1295,305" marker-end="url(#ah)"/>
+<text class="isig" x="1247" y="299" text-anchor="middle">br_target</text>
+<polygon class="box" points="1262,515 1288,531 1288,609 1262,625"/>
+<text class="isig" x="1275" y="639" text-anchor="middle">ex_is_csr</text>
+<polyline class="w" points="1230,575 1248,575 1248,550 1262,550" marker-end="url(#ah)"/>
+<polyline class="w" points="1248,720 1248,600 1262,600" marker-end="url(#ah)"/>
+<text class="isig" x="1249" y="716" text-anchor="end">csr_rdata</text>
+<polyline class="w" points="1288,570 1350,570" marker-end="url(#ah)"/>
+<text class="isig" x="1319" y="563" text-anchor="middle">ex_result</text>
+<polyline class="w" points="1035,650 1035,725 1350,725" marker-end="url(#ah)"/>
+<circle cx="1035" cy="650" r="3.2"/>
+<text class="isig" x="1080" y="719" text-anchor="middle">rs2_data (fwd_b)</text>
+<rect class="box" x="1100" y="760" width="200" height="130"/>
+<text class="ttl" x="1200.0" y="806.0" text-anchor="middle">csr_unit</text>
+<text class="dsc" x="1200.0" y="824.0" text-anchor="middle">mstatus · mie · mip</text>
+<text class="dsc" x="1200.0" y="840.0" text-anchor="middle">mtvec · mepc · mcause</text>
+<text class="dsc" x="1200.0" y="856.0" text-anchor="middle">interrupção e MRET</text>
+<polyline class="w" points="896,790 1100,790" marker-end="url(#ah)"/>
+<text class="isig" x="1008" y="784" text-anchor="middle">csr_addr, funct3</text>
+<polyline class="w" points="896,845 1100,845" marker-end="url(#ah)"/>
+<text class="isig" x="1008" y="839" text-anchor="middle">fwd_a / uimm</text>
+<polyline class="w" points="1300,780 1340,780" marker-end="url(#ah)"/>
+<text class="isig" x="1320" y="773" text-anchor="middle">rdata</text>
+<text class="isig" x="1200" y="908" text-anchor="middle">saídas: int_pending, mtvec, mepc</text>
+<rect class="box" x="975" y="990" width="230" height="80"/>
+<text class="ttl" x="1090.0" y="1027.0" text-anchor="middle">forwarding_control</text>
+<text class="dsc" x="1090.0" y="1045.0" text-anchor="middle">EX/MEM e MEM/WB → EX</text>
+<polyline class="w" points="878,940 878,1030 975,1030" marker-end="url(#ah)"/>
+<text class="isig" x="936" y="1022" text-anchor="middle">rs1, rs2</text>
+<polyline class="w" points="1205,1030 1330,1030" marker-end="url(#ah)"/>
+<text class="isig" x="1268" y="1022" text-anchor="middle">fwd_sel_a/b</text>
+<polyline class="w" points="20,1120 1275,1120 1275,890" marker-end="url(#ah)"/>
+<text class="sig" x="28" y="1115" text-anchor="start">irq_i</text>
+<rect class="box" x="1450" y="500" width="140" height="220"/>
+<text class="ttl" x="1520.0" y="591.0" text-anchor="middle">lsu</text>
+<text class="dsc" x="1520.0" y="609.0" text-anchor="middle">alinhamento</text>
+<text class="dsc" x="1520.0" y="625.0" text-anchor="middle">byte enables</text>
+<text class="dsc" x="1520.0" y="641.0" text-anchor="middle">extensão de sinal</text>
+<polyline class="w" points="1386,390 1650,390" marker-end="url(#ah)"/>
+<text class="isig" x="1518" y="384" text-anchor="middle">mem_pc4</text>
+<polyline class="w" points="1386,440 1650,440" marker-end="url(#ah)"/>
+<text class="isig" x="1518" y="434" text-anchor="middle">mem_result</text>
+<polyline class="w" points="1386,560 1450,560" marker-end="url(#ah)"/>
+<text class="isig" x="1418" y="554" text-anchor="middle">addr</text>
+<polyline class="w" points="1386,660 1450,660" marker-end="url(#ah)"/>
+<text class="isig" x="1418" y="654" text-anchor="middle">wdata</text>
+<polyline class="w" points="1590,600 1650,600" marker-end="url(#ah)"/>
+<text class="isig" x="1620" y="593" text-anchor="middle">load_data</text>
+<polyline class="w" points="1575,720 1575,800 2090,800" marker-end="url(#ah)"/>
+<text class="sig" x="1868" y="795" text-anchor="start">dmem_req_o</text>
+<polyline class="w" points="1555,720 1555,830 2090,830" marker-end="url(#ah)"/>
+<text class="sig" x="1868" y="825" text-anchor="start">dmem_we_o</text>
+<polyline class="w" points="1535,720 1535,860 2090,860" marker-end="url(#ah)"/>
+<text class="sig" x="1868" y="855" text-anchor="start">dmem_be_o[3:0]</text>
+<polyline class="w" points="1515,720 1515,890 2090,890" marker-end="url(#ah)"/>
+<text class="sig" x="1868" y="885" text-anchor="start">dmem_addr_o[31:0]</text>
+<polyline class="w" points="1495,720 1495,920 2090,920" marker-end="url(#ah)"/>
+<text class="sig" x="1868" y="915" text-anchor="start">dmem_wdata_o[31:0]</text>
+<polyline class="w" points="2090,960 1480,960 1480,720" marker-end="url(#ah)"/>
+<text class="sig" x="1868" y="955" text-anchor="start">dmem_rdata_i[31:0]</text>
+<polyline class="w" points="2090,990 1465,990 1465,720" marker-end="url(#ah)"/>
+<text class="sig" x="1868" y="985" text-anchor="start">dmem_ready_i</text>
+<polygon class="box" points="1745,460 1771,476 1771,624 1745,640"/>
+<text class="isig" x="1758" y="654" text-anchor="middle">wb_reg_sel</text>
+<polyline class="w" points="1686,490 1745,490" marker-end="url(#ah)"/>
+<text class="isig" x="1716" y="484" text-anchor="middle">wb_pc4</text>
+<polyline class="w" points="1686,550 1745,550" marker-end="url(#ah)"/>
+<text class="isig" x="1716" y="544" text-anchor="middle">wb_result</text>
+<polyline class="w" points="1686,600 1745,600" marker-end="url(#ah)"/>
+<text class="isig" x="1716" y="594" text-anchor="middle">wb_rdata</text>
+<polyline class="w" points="1771,550 1840,550" marker-end="url(#ah)"/>
+<text class="isig" x="1806" y="543" text-anchor="middle">wb_data</text>
+<polyline class="w" points="20,1175 225,1175" marker-end="url(#ah)"/>
+<text class="sig" x="28" y="1170" text-anchor="start">clk_i</text>
+<polyline class="w" points="20,1200 225,1200" marker-end="url(#ah)"/>
+<text class="sig" x="28" y="1195" text-anchor="start">rst_n_i</text>
+<text class="dsc" x="240" y="1192" text-anchor="start">para os blocos sequenciais</text>
+<text class="otl" x="400" y="1190" text-anchor="middle">IF</text>
+<text class="otl" x="720" y="1190" text-anchor="middle">ID</text>
+<text class="otl" x="1130" y="1190" text-anchor="middle">EX</text>
+<text class="otl" x="1500" y="1190" text-anchor="middle">MEM</text>
+<text class="otl" x="1765" y="1190" text-anchor="middle">WB</text>
+<polyline class="w" points="896,928 1350,928" marker-end="url(#ah)"/>
+<text class="isig" x="1010" y="922" text-anchor="middle">ex_pc4, ex_rd, controle MEM/WB</text><text class="n" x="1045" y="1250" text-anchor="middle">Sinais com o mesmo nome estão conectados. Parâmetro IMEM_SYNC: 0 = IMEM combinacional · 1 = IMEM/BRAM síncrona.</text><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpiNDNkYWFkNS0xOTUzLTRiMWEtOWJkOC05YmNlNGI2YTc2MTUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaFQaZ3Kec8ntfq/Tq81TvkAAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo5YmNmYzQ5Zi1jMDE0LTRmYzktODUyMi04OGY3ODAzY2I3ZDNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNogloocGG+i8dy1/9bvS4RIAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggv1coVLqBb3MRfhRZrjK06alFZmaDRfzDd08qpVGW972kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaGidSpToYEhO9ZS1KcUkebcAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYINT/m8vsW2ls9b0ZgR2Gz7VfyZvwvHs4+jte5iKD58d9ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GUJVZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmI0M2RhYWQ1LTE5NTMtNGIxYS05YmQ4LTliY2U0YjZhNzYxNS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmRjZmRjMTE2LThhYmItNGE1Mi04OTYzLTJmODdlNTllZmVlM3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCC/VyhUuoFvcxF+FFmuMrTpqUVmZoNF/MN3TyqlUZb3vaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggLN1ofqaptQrcjyWx4zhwagxnql1QOe+8MkH+9dLcViuiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggfcxwhUs6u1Zji+yCulZHQHEr+Rvh49x0M4eW9rVGdbt0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQAWQ9m0t4RXDhtyPBVgXeVZftLFg/j7Ymw7EhYrPmJCVYVGBYbxDXsdA99dFUswWAPdK6Hfbavy+z06BLkHLF5o=</c2pa:manifest></metadata></svg>
