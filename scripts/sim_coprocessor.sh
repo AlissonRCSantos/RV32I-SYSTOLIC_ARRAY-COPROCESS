@@ -10,11 +10,11 @@ mkdir -p "${BUILD_DIR}"
 
 RTL=(
     "${ROOT_DIR}"/rtl/dma/*.sv
-    "${ROOT_DIR}/rtl/memory_decoder.v"
-    "${ROOT_DIR}/rtl/ram_read_latency_adapter.v"
+    "${ROOT_DIR}/rtl/memory_front_end/memory_decoder.v"
+    "${ROOT_DIR}/rtl/memory_front_end/ram_read_latency_adapter.v"
     "${ROOT_DIR}/rtl/memory_ram/bus_arbiter.v"
     "${ROOT_DIR}/rtl/memory_ram/dual_port_ram.v"
-    "${ROOT_DIR}/rtl/memory_front_end.v"
+    "${ROOT_DIR}/rtl/memory_front_end/memory_front_end.v"
     "${ROOT_DIR}"/rtl/coprocessor/*.v
 )
 
