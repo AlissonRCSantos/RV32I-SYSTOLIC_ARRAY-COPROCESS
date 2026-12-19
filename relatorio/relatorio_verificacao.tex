@@ -1,0 +1,753 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage[margin=2.2cm, headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{cite}
+\usepackage{url}
+\def\UrlBreaks{\do\/\do-\do.\do\_}
+\Urlmuskip=0mu plus 1mu
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\emergencystretch=2.2em
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, calc, backgrounds}
+
+% Cabecalho e rodape do relatorio tecnico
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\footnotesize\textsf{Relat\'orio de Verifica\c{c}\~ao -- SoC RISC-V RV32I}}
+\rhead{\footnotesize\textsf{Testbenches e TLM+UVM 1.2}}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Paleta sutil e consistente com o template tecnico
+\definecolor{blkblue}{RGB}{227,238,249}
+\definecolor{brdblu}{RGB}{36,89,145}
+\definecolor{blkgreen}{RGB}{227,245,232}
+\definecolor{brdgrn}{RGB}{39,122,68}
+\definecolor{blkamber}{RGB}{255,244,224}
+\definecolor{brdamb}{RGB}{179,107,0}
+\definecolor{blkred}{RGB}{252,232,232}
+\definecolor{brdred}{RGB}{168,42,42}
+\definecolor{blkgray}{RGB}{242,243,245}
+\definecolor{brdgray}{RGB}{95,103,115}
+\definecolor{blkpurp}{RGB}{240,234,250}
+\definecolor{brdpurp}{RGB}{102,64,158}
+
+% Estilos TikZ reutilizaveis nos diagramas de verificacao
+\tikzset{
+  vblk/.style={draw=brdgray, fill=blkgray, rounded corners=3pt, thick, align=center, font=\scriptsize\sffamily, inner sep=4pt},
+  vdut/.style={draw=brdblu, fill=blkblue, rounded corners=3pt, very thick, align=center, font=\scriptsize\sffamily\bfseries, inner sep=5pt},
+  vagt/.style={draw=brdgrn, fill=blkgreen, rounded corners=3pt, thick, align=center, font=\scriptsize\sffamily, inner sep=4pt},
+  vpas/.style={draw=brdamb, fill=blkamber, rounded corners=3pt, thick, dashed, align=center, font=\scriptsize\sffamily, inner sep=4pt},
+  vchk/.style={draw=brdpurp, fill=blkpurp, rounded corners=3pt, thick, align=center, font=\scriptsize\sffamily, inner sep=4pt},
+  vref/.style={draw=brdred, fill=blkred, rounded corners=3pt, thick, align=center, font=\scriptsize\sffamily, inner sep=4pt},
+  varr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!80},
+  vbi/.style={{Stealth[length=2mm]}-{Stealth[length=2mm]}, thick, draw=black!80},
+  vdarr/.style={-{Stealth[length=2mm]}, thick, dashed, draw=black!65},
+  vlbl/.style={font=\tiny\sffamily, fill=white, inner sep=1pt}
+}
+
+% Macro para espaco reservado de waveforms / capturas (identica ao relatorio principal)
+\newcommand{\waveformbox}[3]{%
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+    \draw[dashed, thick, gray!70, fill=gray!5, rounded corners=4pt] (0,0) rectangle (0.98\textwidth, 4.0);
+    \node[align=center, text width=0.88\textwidth, font=\small\sffamily, text=gray!80!black] at (0.49\textwidth, 2.0) {%
+        \textbf{[Espa\c{c}o Reservado -- #1]}\\[6pt]
+        {\footnotesize #2}\\[4pt]
+        {\scriptsize\itshape Sugest\~ao: exportar captura do SimVision / GTKWave / IMC (\texttt{PNG} ou \texttt{PDF}) e substituir este bloco por \texttt{\string\includegraphics[width=\string\linewidth]\{...\}}.}
+    };
+\end{tikzpicture}
+\caption{#3}
+\end{figure}%
+}
+
+\begin{document}
+
+% ==============================================================================
+% CAPA / CABECALHO TECNICO
+% ==============================================================================
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{1.0cm}
+
+{\Large\textsf{\textbf{CEPEDI / Resid\^encia em CI Digital}}}\\[0.4cm]
+{\normalsize\textsf{Projeto Orientado -- Sistemas Digitais, Arquitetura RTL e Verifica\c{c}\~ao Funcional}}\\[1.5cm]
+
+\rule{\textwidth}{1.2pt}\\[0.5cm]
+{\LARGE\bfseries Relat\'orio de Verifica\c{c}\~ao: Testbenches Autoverific\'aveis e Ambientes TLM+UVM~1.2 do SoC RISC-V RV32I com DMA e Matriz Sist\'olica}\\[0.4cm]
+\rule{\textwidth}{1.2pt}\\[1.4cm]
+
+{\large\bfseries Equipe Respons\'avel}\\[0.6cm]
+\begin{tabular}{@{}p{7.2cm}p{7.2cm}@{}}
+\toprule
+\textbf{Nome Completo} & \textbf{E-mail} \\
+\midrule
+Alisson Santos & \textit{[a preencher]} \\[4pt]
+Fernanda Marinho & \textit{[a preencher]} \\[4pt]
+Samira Freitas & \textit{[a preencher]} \\[4pt]
+Sara Ferreira & \textit{[a preencher]} \\[4pt]
+Yasmin Cordeiro & \textit{[a preencher]} \\
+\bottomrule
+\end{tabular}
+
+\vfill
+
+\begin{abstract}
+\noindent Este relat\'orio documenta integralmente a estrat\'egia, as especifica\c{c}\~oes, a arquitetura e o est\'agio atual de valida\c{c}\~ao funcional do Sistema em Chip (SoC) RISC-V RV32I dedicado \`a multiplica\c{c}\~ao matricial ($C = A \times B$), combinando um processador escalar com extens\~ao Zicsr, subsistema \textit{memory front-end} com controlador DMA gen\'erico, mem\'oria \textit{True Dual-Port RAM} de 64~KB e coprocessador de matriz sist\'olica parametriz\'avel ($N \in \{2,4,8\}$). Alinhado \`a apresenta\c{c}\~ao de verifica\c{c}\~ao e resultados da equipe, o trabalho organiza-se em duas frentes complementares: (i) \textbf{testbenches autoverific\'aveis em Verilog/SystemVerilog (sem UVM)}, executados em Icarus Verilog e Cadence Xcelium com regress\~ao aleat\'oria do n\'ucleo contra simulador Python (ISS), e (ii) \textbf{seis ambientes TLM+UVM~1.2} (\texttt{core\_rv32i\_env}, \texttt{mfe\_env}, \texttt{dma\_env}, \texttt{coproc\_env}, \texttt{coproc\_dma\_env} e \texttt{soc\_top\_env}) acoplados a modelos de refer\^encia em Python via DPI-C e planos de cobertura funcional para fechamento no Cadence IMC. Detalham-se os diagramas arquiteturais, interfaces, regras de \textit{scoreboard}, IDs de erro, \textit{covergroups}, planos de teste e diferen\c{c}as pontuais entre especifica\c{c}\~ao e implementa\c{c}\~ao, distinguindo rigorosamente as valida\c{c}\~oes j\'a conclu\'idas localmente das execu\c{c}\~oes pendentes no servidor Cadence Xcelium/IMC.
+\end{abstract}
+
+\vspace{0.8cm}
+{\small\textsf{CI Digital -- Dezembro de 2026}}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\tableofcontents
+\newpage
+
+% ==============================================================================
+\section{Introdu\c{c}\~ao e Metodologia de Verifica\c{c}\~ao}
+% ==============================================================================
+
+A verifica\c{c}\~ao funcional do SoC \texttt{soc\_top} tem como objetivo assegurar que a integra\c{c}\~ao entre o processador RISC-V RV32I~\cite{asanovic2014riscv}, o subsistema de mem\'oria com controlador DMA gen\'erico e o coprocessador de matriz sist\'olica \textit{Output-Stationary}~\cite{kung1982systolic,kalagi2026fpga} atenda a todos os requisitos funcionais e de protocolo nas tr\^es configura\c{c}\~oes de s\'intese previstas (\texttt{ARRAY\_SIZE} $\in \{2,4,8\}$, \texttt{ROUND\_MODE} $\in \{0,1\}$ e \texttt{SHIFT\_BITS} $\ge 0$), preservando conformidade com o barramento AMBA AXI4-Lite~\cite{xilinx2017axi} e coer\^encia estrita de mem\'oria compartilhada.
+
+Para acelerar a depura\c{c}\~ao inicial do RTL sem abrir m\~ao do rigor de fechamento de cobertura, a equipe adotou uma metodologia em \textbf{duas frentes complementares}, resumida na Figura~\ref{fig:duas_frentes} e na Tabela~\ref{tab:duas_frentes}:
+
+\begin{enumerate}
+    \item \textbf{Frente 1 -- Testbenches autoverific\'aveis (sem UVM):} escritos em Verilog/SystemVerilog junto com cada m\'odulo RTL. Aplicam est\'imulos dirigidos e aleat\'orios, comparam sa\'idas contra modelos de refer\^encia internos (ou ISS em Python), contabilizam verifica\c{c}\~oes e erros e emitem veredito \texttt{PASS}/\texttt{FAIL}. Executam tanto em Icarus Verilog quanto em Cadence Xcelium (\textit{waveforms} no GTKWave ou SimVision).
+    \item \textbf{Frente 2 -- Ambientes TLM+UVM~1.2:} estruturados segundo especifica\c{c}\~oes formais por dom\'inio (\texttt{docs/especificacao/verificacao/}), com agentes reutiliz\'aveis (\texttt{UVM\_ACTIVE} no teste isolado e \texttt{UVM\_PASSIVE} na integra\c{c}\~ao), modelos de refer\^encia em Python via DPI-C (com alternativa nativa em SystemVerilog), \textit{scoreboards} com IDs de erro espec\'ificos e \textit{covergroups} funcionais consolid\'aveis no Cadence IMC.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.8cm and 1.1cm]
+  % Frente 1
+  \node[vblk, draw=brdblu, fill=blkblue!55, text width=5.6cm, minimum height=2.9cm] (f1) at (0,0) {};
+  \node[font=\scriptsize\sffamily\bfseries, text=brdblu, anchor=north] at ($(f1.north)+(0,-0.15)$) {Frente 1 -- Sem UVM (Testbenches Diretos)};
+  \node[vblk, fill=white, text width=4.9cm] (f1a) at ($(f1.north)+(0,-0.88)$) {1 TB Verilog/SV por bloco RTL\\(\texttt{core}, \texttt{decoder}, \texttt{mfe}, \texttt{arbiter}, \texttt{ram}, \texttt{dma}, \texttt{coproc})};
+  \node[vblk, fill=white, text width=4.9cm] (f1b) at ($(f1.north)+(0,-1.72)$) {Regress\~ao aleat\'oria RV32I + checagens dirigidas\\(Icarus Verilog / Xcelium + GTKWave/SimVision)};
+  \node[font=\tiny\sffamily\itshape, text=black!75, anchor=south] at ($(f1.south)+(0,0.12)$) {Meta: validar rapidamente cada RTL ap\'os a escrita};
+
+  % Frente 2
+  \node[vblk, draw=brdgrn, fill=blkgreen!55, text width=6.0cm, minimum height=2.9cm] (f2) at (6.7,0) {};
+  \node[font=\scriptsize\sffamily\bfseries, text=brdgrn, anchor=north] at ($(f2.north)+(0,-0.15)$) {Frente 2 -- TLM + UVM 1.2 (6 Dom\'inios)};
+  \node[vblk, fill=white, text width=5.3cm] (f2a) at ($(f2.north)+(0,-0.88)$) {Agentes \texttt{ACTIVE}/\texttt{PASSIVE} + \textit{virtual sequences}\\+ \textit{Golden Model} Python (DPI-C)};
+  \node[vblk, fill=white, text width=5.3cm] (f2b) at ($(f2.north)+(0,-1.72)$) {\textit{Scoreboards} com IDs de erro + \textit{covergroups}\\(Cadence Xcelium + fechamento no IMC)};
+  \node[font=\tiny\sffamily\itshape, text=black!75, anchor=south] at ($(f2.south)+(0,0.12)$) {Meta: provar requisitos e fechar cobertura funcional};
+
+  % Piramide a direita
+  \node[vref, text width=3.1cm] (p4) at (12.0, 1.05) {\textbf{SoC}: \texttt{soc\_top\_env}};
+  \node[vpas, text width=3.1cm, solid] (p3) at (12.0, 0.35) {\textbf{Integ.}: \texttt{coproc\_dma\_env}};
+  \node[vagt, text width=3.1cm] (p2) at (12.0, -0.35) {\textbf{Subsist.}: \texttt{mfe\_env}};
+  \node[vdut, text width=3.1cm] (p1) at (12.0, -1.05) {\textbf{Blocos}: \texttt{core}, \texttt{dma}, \texttt{coproc}};
+
+  \draw[varr] (f1.east) -- (f2.west);
+  \draw[varr] (f2.east) -- ($(p2.west)+(-0.08,0.35)$);
+\end{tikzpicture}%
+}
+\caption{Vis\~ao geral da metodologia de verifica\c{c}\~ao em duas frentes e escalonamento hier\'arquico dos seis dom\'inios TLM+UVM~1.2.}
+\label{fig:duas_frentes}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Comparativo entre as Duas Frentes de Verifica\c{c}\~ao Adotadas no Projeto}
+\label{tab:duas_frentes}
+\begin{tabular}{@{}p{3.4cm}p{5.8cm}p{6.0cm}@{}}
+\toprule
+\textbf{Crit\'erio} & \textbf{Frente 1 -- Testbenches (Sem UVM)} & \textbf{Frente 2 -- Ambientes TLM+UVM~1.2} \\
+\midrule
+Escopo & Bloco isolado, integra\c{c}\~ao parcial e \texttt{tb\_soc\_top} & 6 dom\'inios (blocos, subsistema, integra\c{c}\~ao e topo) \\
+Est\'imulos & Tarefas dirigidas, BFMs e programas aleat\'orios & \textit{Constrained-random}, \textit{virtual sequences} e firmware \\
+Or\'aculo / Refer\^encia & Modelo no pr\'oprio TB ou ISS Python externo & \textit{Golden Models} em Python via DPI-C (ou SV nativo) \\
+Observabilidade & Verifica\c{c}\~ao pontual + \textit{dump} VCD/SHM & Monitores TLM reutiliz\'aveis e verbosidade granular \\
+Cobertura & Contagem de cen\'arios e checagens (\texttt{checks}) & \textit{Covergroups} funcionais e \textit{toggle} no Cadence IMC \\
+Ferramentas & Icarus Verilog e Cadence Xcelium & Cadence Xcelium + IMC (\texttt{verilator}/\texttt{slang} locais) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==============================================================================
+\section{Parte I -- Testbenches Autoverific\'aveis (Sem UVM)}
+% ==============================================================================
+
+\subsection{Arquitetura Comum e Regress\~ao Aleat\'oria do Core}
+
+Todos os testbenches diretos seguem a mesma estrutura de autoverifica\c{c}\~ao ilustrada na Figura~\ref{fig:tb_flow}: tarefas e BFMs geram as transa\c{c}\~oes de protocolo, o DUT (\textit{Device Under Test}) permanece inalterado, checadores comparam cada sa\'ida com o valor esperado, contadores acumulam \texttt{checks} e \texttt{errors} e, ao t\'ermino, o simulador imprime explicitamente \texttt{PASS} ou \texttt{FAIL}.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.85cm]
+  \node[vagt, text width=2.7cm] (stim) {\textbf{Est\'imulos}\\Tasks e BFMs\\(\texttt{core\_access}, \texttt{axi\_wr}, \texttt{dma\_start})};
+  \node[vdut, text width=2.3cm, right=of stim] (dut) {\textbf{DUT}\\RTL do bloco,\\sem altera\c{c}\~ao};
+  \node[vchk, text width=2.7cm, right=of dut] (chk) {\textbf{Checagens}\\Sa\'ida vs. modelo\\de refer\^encia};
+  \node[vpas, solid, text width=2.7cm, right=of chk] (sb) {\textbf{Placar}\\\texttt{checks += 1}\\erro $\rightarrow$ \texttt{errors += 1}};
+  \node[vref, text width=2.4cm, right=of sb] (ver) {\textbf{Veredito}\\\texttt{PASS: <tb> (n)}\\ou \texttt{FAIL}};
+
+  \draw[varr] (stim) -- (dut);
+  \draw[varr] (dut) -- (chk);
+  \draw[varr] (chk) -- (sb);
+  \draw[varr] (sb) -- (ver);
+\end{tikzpicture}%
+}
+\caption{Fluxo padr\~ao de um testbench autoverific\'avel em Verilog/SystemVerilog (sem UVM).}
+\label{fig:tb_flow}
+\end{figure}
+
+Para o processador \texttt{core\_rv32i}, o fluxo \'e estendido por uma malha de regress\~ao diferencial totalmente automatizada em Python (Figura~\ref{fig:core_regress_flow}), permitindo testar sequ\^encias arbitr\'arias de instru\c{c}\~oes RV32I+Zicsr contra um simulador arquitetural de refer\^encia (\texttt{iss.py}), tanto com mem\'oria sempre pronta (\textit{stall} 0\%) quanto com inser\c{c}\~ao aleat\'oria de espera (\textit{stall} 40\%).
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.65cm and 0.7cm]
+  \node[vblk, text width=2.2cm] (gen) {\textbf{\texttt{gen\_random.py}}\\Programa RV32I\\aleat\'orio (\texttt{.s})};
+  \node[vblk, text width=2.0cm, right=of gen] (asm) {\textbf{\texttt{asm.py}}\\Montagem para\\bin\'ario (\texttt{.hex})};
+  \node[vref, text width=2.4cm, above right=0.15cm and 0.9cm of asm] (iss) {\textbf{\texttt{iss.py}}\\ISS Python\\\texttt{ref.txt}};
+  \node[vdut, text width=2.4cm, below right=0.15cm and 0.9cm of asm] (rtl) {\textbf{\texttt{tb\_core\_rv32i}}\\RTL (stall 0\%/40\%)\\\texttt{rtl.txt}};
+  \node[vchk, text width=2.4cm, right=4.1cm of asm] (cmp) {\textbf{\texttt{cmp\_dump.py}}\\Compara regs e\\mem\'oria finais};
+  \node[vagt, text width=2.1cm, right=of cmp] (ok) {\textbf{Veredito}\\Iguais + PASS\\MMIO $\rightarrow$ OK};
+
+  \draw[varr] (gen) -- (asm);
+  \draw[varr] (asm.east) -- ++(0.35,0) |- (iss.west);
+  \draw[varr] (asm.east) -- ++(0.35,0) |- (rtl.west);
+  \draw[varr] (iss.east) -| ($(cmp.west)+(-0.35,0.18)$) -- ($(cmp.west)+(0,0.18)$);
+  \draw[varr] (rtl.east) -| ($(cmp.west)+(-0.35,-0.18)$) -- ($(cmp.west)+(0,-0.18)$);
+  \draw[varr] (cmp) -- (ok);
+\end{tikzpicture}%
+}
+\caption{Pipeline de regress\~ao aleat\'oria diferencial do processador \texttt{core\_rv32i} (\texttt{run\_xrun\_core.sh}).}
+\label{fig:core_regress_flow}
+\end{figure}
+
+\subsection{Resumo Consolidado dos Testbenches}
+
+A Tabela~\ref{tab:tb_summary} consolida os testbenches executados na Frente~1 (incluindo o teste de sistema \texttt{tb\_soc\_top} para os tr\^es tamanhos de malha), todos reportados com veredito \textbf{PASS} e zero erros.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Resumo Consolidado dos Testbenches Autoverific\'aveis (Frente 1 -- Sem UVM)}
+\label{tab:tb_summary}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}L{4.5cm}L{6.2cm}L{3.5cm}c@{}}
+\toprule
+\textbf{Testbench} & \textbf{Escopo Principal e M\'etricas} & \textbf{Script(s)} & \textbf{Resultado} \\
+\midrule
+\texttt{tb\_memory\_decoder} & Limites das faixas RAM/MMIO e 3.000 endere\c{c}os aleat\'orios (3.016 verifica\c{c}\~oes) & \path{sim_memory_front_end.sh} & \textbf{PASS} \\
+\texttt{tb\_memory\_front\_end} & 6 cen\'arios com DMA real, RAM s\'incrona e erro AXI (76 verifica\c{c}\~oes) & \path{run_xrun_memory_front.sh} & \textbf{PASS} \\
+\texttt{tb\_bus\_arbiter} $\cdot$ \texttt{tb\_dual\_port\_ram} & 5.000 casos aleat\'orios com conflitos; 5.000 ciclos contra modelo & Simula\c{c}\~ao unit\'aria (\path{tb/memory_ram/}) & \textbf{PASS} \\
+\texttt{tb\_dma\_controller} & 12 cen\'arios (T1--T12) + monitor AXI4-Lite cont\'inuo (68,13~$\mu$s) & \path{sim_dma.sh} $\cdot$ \path{run_xrun_dma.sh} & \textbf{PASS} \\
+\texttt{tb\_coproc\_axi\_slave} & Mapa AXI4-Lite, \texttt{SLVERR} e \textit{back-pressure} (17 checagens, 246~ns) & \path{sim_coprocessor.sh} (1/2) & \textbf{PASS} \\
+\texttt{tb\_systolic\_coprocessor} & 5 etapas + RF08 $\times$ 7 configura\c{c}\~oes $(N,\text{ROUND},\text{SHIFT})$ (168 checagens em $N=4$) & \path{run_xrun_coproc.sh} (2/2) & \textbf{PASS} \\
+\texttt{tb\_core\_rv32i} & $>$50 programas aleat\'orios RV32I+Zicsr vs. ISS Python, \textit{stall} 0\% e 40\% & \path{run_xrun_core.sh} & \textbf{PASS} \\
+\midrule
+\texttt{tb\_soc\_top} ($N=2,4,8$) & SoC completo + firmware + modelo Python (119, 367 e 1.343 ciclos) & \path{scripts/sim_soc_top.sh} & \textbf{PASS} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Processador RISC-V RV32I (\texttt{tb\_core\_rv32i})}
+
+O objetivo de \texttt{tb\_core\_rv32i} \'e comprovar que o pipeline de 5 est\'agios executa qualquer sequ\^encia de instru\c{c}\~oes RV32I (ALU, \textit{loads}/\textit{stores}, desvios, saltos e CSRs) exatamente como o simulador Python de refer\^encia, inclusive sob bloqueios aleat\'orios de mem\'oria. Executado via \texttt{run\_xrun\_core.sh <seeds> <instr> [IMEM\_SYNC]}, o fluxo cobre: (1) gera\c{c}\~ao de programa aleat\'orio RV32I; (2) execu\c{c}\~ao no ISS Python; (3) simula\c{c}\~ao RTL com \textit{stall} 0\% (DMEM sempre pronta); (4) simula\c{c}\~ao RTL com \textit{stall} 40\% (congelamento e retomada do pipeline); (5) suporte a IMEM combinacional ou s\'incrona (\texttt{IMEM\_SYNC}); (6) sinaliza\c{c}\~ao de t\'ermino em \texttt{0x1000\_0008}; (7) compara\c{c}\~ao de registradores e RAM por \texttt{cmp\_dump.py}; e (8) preserva\c{c}\~ao de qualquer \textit{seed} divergente para depura\c{c}\~ao. Mais de 50 programas aleat\'orios passaram integralmente em ambos os regimes de \textit{stall}.
+
+\waveformbox{Core RV32I -- Pipeline Instru\c{c}\~ao a Instru\c{c}\~ao (366~ns)}
+{Seed 1 com \textit{stall} 0\%. Sinais em destaque: \texttt{if\_instr} (instru\c{c}\~ao buscada), \texttt{mem\_rd}/\texttt{mem\_result} (est\'agio MEM), \texttt{wb\_rd}/\texttt{wb\_result} (est\'agio WB comparado ao ISS), \texttt{redirect} (desvio tomado) e \texttt{load\_use} (bolha de hazard).}
+{Tra\c{c}o temporal do pipeline \texttt{core\_rv32i} nos primeiros 366~ns da Seed~1, correspondendo ao slide de evid\^encia da apresenta\c{c}\~ao.}
+
+\waveformbox{Core RV32I -- Interface com as Mem\'orias e Interrup\c{c}\~ao}
+{Mesmo trecho da Seed 1. Sinais em destaque: \texttt{rst\_n\_i}, \texttt{imem\_addr\_o}/\texttt{imem\_rdata\_i} (IMEM combinacional), \texttt{dmem\_req\_o}/\texttt{we\_o}/\texttt{addr\_o} e \texttt{dmem\_ready\_i = 1} (\textit{handshake} \texttt{req/ready} est\'avel tamb\'em com \texttt{+STALL=40}).}
+{Comportamento das interfaces externas Harvard e do \textit{handshake} de dados do processador.}
+
+\subsection{Subsistema Memory Front-End (\texttt{tb\_memory\_decoder} e \texttt{tb\_memory\_front\_end})}
+
+A su\'ite executada por \texttt{sim\_memory\_front\_end.sh} e \texttt{run\_xrun\_memory\_front.sh} s\'o aprova com dois \texttt{PASS} simult\^aneos: o decodificador isolado (limites de faixa + 3.000 acessos aleat\'orios) e o \textit{front-end} completo conectado ao DMA real, \`a RAM s\'incrona e a um modelo do coprocessador (76 verifica\c{c}\~oes). Os seis cen\'arios verificados s\~ao: (1) Core $\rightarrow$ RAM com extremos e \textit{byte-enable}; (2) Core $\rightarrow$ MMIO com \textit{wait states}, sem tocar a RAM; (3) endere\c{c}o inv\'alido (n\~ao trava, retorna 0 e sinaliza \texttt{addr\_err}); (4) DMA RAM $\rightarrow$ coprocessador enquanto o Core usa outra regi\~ao; (5) DMA coprocessador $\rightarrow$ RAM com leitura de $C$ pelo Core e propaga\c{c}\~ao de erro AXI ao \texttt{STATUS}; e (6) conflito de escrita simult\^anea entre Core e DMA na mesma palavra. Complementarmente, \texttt{tb\_bus\_arbiter} e \texttt{tb\_dual\_port\_ram} validam 5.000 casos aleat\'orios de arbitragem com conflito e 5.000 ciclos da RAM dual-port contra modelo comportamental.
+
+\waveformbox{Memory Front-End -- Core, DMA e AXI4-Lite em Paralelo ($\approx 4\,\mu$s)}
+{Execu\c{c}\~ao completa de \texttt{tb\_memory\_front\_end}. Sinais em destaque: \texttt{core\_dmem\_*}, \texttt{dma\_cfg\_*} (programa\c{c}\~ao e \textit{polling} de \texttt{STATUS}), \texttt{m\_axi\_*}, \texttt{bresp}/\texttt{rresp = 2} (erro injetado no final) e \texttt{errors = 0}.}
+{Opera\c{c}\~ao simult\^anea do Core e do DMA no \textit{front-end} e propaga\c{c}\~ao de erro AXI4-Lite ao registrador \texttt{STATUS}.}
+
+\waveformbox{Memory Front-End -- Conte\'udo da RAM Dual-Port (Palavras 246 a 284)}
+{Sinais em destaque: \texttt{ram[256]} a \texttt{ram[271]} (\texttt{0x400}--\texttt{0x43C}) carregadas com \texttt{A000\_0000} a \texttt{A000\_000F} no in\'icio do teste; demais palavras vizinhas permanecem em \texttt{0x0} durante toda a simula\c{c}\~ao.}
+{Comprova\c{c}\~ao de confinamento espacial da escrita de 16 palavras na RAM dual-port, sem vazamento para vizinhos.}
+
+\subsection{Controlador DMA Gen\'erico (\texttt{tb\_dma\_controller})}
+
+O testbench \texttt{tb\_dma\_controller.sv} (scripts \texttt{sim\_dma.sh} e \texttt{run\_xrun\_dma.sh}) valida o controlador isolado sob um monitor AXI4-Lite cont\'inuo, totalizando 68,13~$\mu$s com \textbf{PASS} e zero erros ao longo dos 12 cen\'arios descritos na Tabela~\ref{tab:dma_t_scenarios}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Cen\'arios Dirigidos e Aleat\'orios de \texttt{tb\_dma\_controller} (T1--T12)}
+\label{tab:dma_t_scenarios}
+\begin{tabular}{@{}cp{5.9cm}cp{5.9cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Descri\c{c}\~ao} & \textbf{ID} & \textbf{Descri\c{c}\~ao} \\
+\midrule
+T1 & Reset e estado inicial dos registradores & T7 & AXI $\rightarrow$ RAM, endere\c{c}o incremental (\texttt{+4}) \\
+T2 & Registradores, \textit{byte-enable} e prote\c{c}\~ao R/O & T8 & Fluxo completo $C = A \times B$ ($4\times4$) \\
+T3 & Caso de borda \texttt{XFER\_LEN = 0} & T9 & Ordem dos \textit{handshakes} AXI + \textit{stalls} de RAM \\
+T4 & RAM $\rightarrow$ AXI, endere\c{c}o fixo (modo FIFO) & T10 & Erros \texttt{BRESP}, \texttt{RRESP} e \texttt{START} com \texttt{BUSY} \\
+T5 & RAM $\rightarrow$ AXI, endere\c{c}o incremental (\texttt{+4}) & T11 & \texttt{SOFT\_RST} no meio da opera\c{c}\~ao e recupera\c{c}\~ao \\
+T6 & AXI $\rightarrow$ RAM, endere\c{c}o fixo (modo FIFO) & T12 & 20 transfer\^encias aleat\'orias com \textit{stalls} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\waveformbox{DMA -- Simula\c{c}\~ao Completa T1 a T12 (68,13~$\mu$s)}
+{Par\^ametros: \texttt{ADDR\_WIDTH=32}, \texttt{CNT\_WIDTH=16}, \texttt{RAM\_WORDS=4096}. Sinais em destaque: \texttt{a\_base}, \texttt{axi\_wr\_tx\_cnt}, \texttt{axi\_rd\_tx\_cnt}, \texttt{bfm\_*\_delay} e \texttt{bfm\_err\_on\_*\_idx} (inje\c{c}\~ao de erro no T10).}
+{Vis\~ao integral dos 12 cen\'arios de verifica\c{c}\~ao do \texttt{dma\_controller} em sequ\^encia, sem travamentos.}
+
+\waveformbox{DMA -- Detalhe do Cen\'ario T4 (RAM $\rightarrow$ AXI, \texttt{AXI\_INC = 0})}
+{Sinais em destaque: \texttt{mem\_req}/\texttt{mem\_addr} (\texttt{0x40}, \texttt{0x44}, \texttt{0x48}\ldots), \texttt{mem\_rdata} chegando 1 ciclo ap\'os (\texttt{A000\_0000}, \texttt{A000\_0001}\ldots), \texttt{m\_axi\_wvalid}/\texttt{wdata} e \texttt{prev\_awaddr = 0x2000\_0000} fixo.}
+{Evid\^encia de respeito \`a lat\^encia s\'incrona de 1 ciclo da RAM e modo FIFO no barramento AXI4-Lite.}
+
+\subsection{Coprocessador Sist\'olico (\texttt{tb\_coproc\_axi\_slave} e \texttt{tb\_systolic\_coprocessor})}
+
+A valida\c{c}\~ao do coprocessador por \texttt{sim\_coprocessor.sh} / \texttt{run\_xrun\_coproc.sh} ocorre em duas etapas:
+\begin{enumerate}
+    \item \textbf{Etapa 1/2 -- \texttt{tb\_coproc\_axi\_slave}:} teste unit\'ario do escravo AXI4-Lite (mapa de endere\c{c}os, \texttt{SLVERR} em acessos inv\'alidos e \textit{back-pressure}). Resultado: \textbf{PASS} com 17 checagens em 246~ns (\texttt{OKAY} em \texttt{0x2000\_0000} e \texttt{0x2000\_0004}; \texttt{SLVERR} em \texttt{0x2000\_0008}, \texttt{0x2000\_000C} e \texttt{0x3000\_0000}; leituras corretas de \texttt{OUT\_C}: \texttt{C0DE0000} e \texttt{C0DE0001}).
+    \item \textbf{Etapa 2/2 -- \texttt{tb\_systolic\_coprocessor}:} sistema real conectando coprocessador, \textit{memory front-end}, DMA e RAM dual-port (o TB assume o papel do Core). Testa: (1) reset e registradores R/O (\texttt{DIM\_M/N/K}); (2) execu\c{c}\~ao com interrup\c{c}\~ao em INT32 completo; (3) execu\c{c}\~ao por \textit{polling} com o Core acessando a RAM em paralelo; (4) \texttt{SOFT\_RST} durante transfer\^encia de $A$ e nova execu\c{c}\~ao; (5) aus\^encia de resposta AXI; e (RF08) garantia de que \texttt{DONE} s\'o sobe ap\'os o DMA gravar $C$. Resultado: \textbf{PASS} nas 7 configura\c{c}\~oes $(N,\text{ROUND\_MODE},\text{SHIFT\_BITS})$: $(2,0,0)$, $(4,0,0)$, $(8,0,0)$, $(4,1,0)$, $(4,0,8)$, $(4,1,8)$ e $(8,1,12)$ (168 checagens em $N=4$).
+\end{enumerate}
+
+\waveformbox{Coprocessador -- Escravo AXI4-Lite (\texttt{tb\_coproc\_axi\_slave}, 246~ns)}
+{Sinais em destaque: \texttt{awaddr}/\texttt{wdata} (\texttt{AAAA0001} em \texttt{IN\_A} e \texttt{BBBB0001} em \texttt{IN\_B}), \texttt{bresp = 0} (\texttt{OKAY}), \texttt{bresp = 2} (\texttt{SLVERR} fora do mapa/sentido), \texttt{rdata} (\texttt{C0DE0000}/\texttt{C0DE0001}), \texttt{checks = 17}, \texttt{errors = 0}.}
+{Conformidade do mapa de endere\c{c}os e respostas de erro do escravo AXI4-Lite do coprocessador.}
+
+\waveformbox{Coprocessador -- Multiplica\c{c}\~ao com $N = 2$ (4,7~$\mu$s)}
+{Matrizes em \texttt{A=0x100}, \texttt{B=0x400} e \texttt{C=0x800}. Sinais: \texttt{core\_dmem\_*}, \texttt{coproc\_cfg\_*}, portas A/B da RAM, \texttt{b\_rdata = DEADBEEF} (sentinela intacta p\'os-$C$) e \texttt{addr\_err\_o = 0}.}
+{Fluxo completo de busca de $A$ e $B$, grava\c{c}\~ao de $C$ e integridade da sentinela para malha $2\times2$.}
+
+\waveformbox{Coprocessador -- Multiplica\c{c}\~ao com $N = 4$ (13,986~$\mu$s)}
+{Sinais: \texttt{dcfg\_*} (programa\c{c}\~ao do DMA e \textit{polling}), \texttt{en\_cycles} (\texttt{10, 20, 30}: $3N-2 = 10$ ciclos por execu\c{c}\~ao), \texttt{drain\_cycles}, \texttt{done\_q}, \texttt{irq} e \texttt{errors = 0}.}
+{Execu\c{c}\~oes sucessivas para malha $4\times4$, comprovando o tempo de c\'alculo exato ($3N-2$ ciclos).}
+
+% ==============================================================================
+\section{Parte II -- Ambientes TLM+UVM~1.2}
+% ==============================================================================
+
+\subsection{Arquitetura Padr\~ao e Mapa de Reuso de Agentes}
+
+Todos os seis ambientes seguem a arquitetura modular TLM+UVM~1.2 ilustrada na Figura~\ref{fig:uvm_generic}. Cada interface do DUT \'e encapsulada por um agente configur\'avel como \texttt{UVM\_ACTIVE} (quando dirige ou responde est\'imulos no teste isolado) ou \texttt{UVM\_PASSIVE} (quando apenas observa o barramento na integra\c{c}\~ao). As transa\c{c}\~oes observadas pelos monitores trafegam por \textit{analysis ports} TLM at\'e o \textit{scoreboard} (acoplado ao \textit{Golden Model} em Python via DPI-C) e aos coletores de cobertura funcional.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.6cm and 0.9cm]
+  \node[vblk, text width=3.4cm] (test) {\textbf{\texttt{uvm\_test}}\\Configura \texttt{config\_db} e\\escolhe as \textit{sequences}};
+
+  % Caixa env
+  \node[vblk, draw=brdgray, fill=blkgray!45, minimum width=12.4cm, minimum height=4.4cm, below=0.55cm of test] (envbox) {};
+  \node[font=\scriptsize\sffamily\bfseries, text=black!80, anchor=north west] at ($(envbox.north west)+(0.2,-0.1)$) {\texttt{uvm\_env}};
+
+  \node[vagt, text width=3.0cm] (vsqr) at ($(envbox.north)+(0,-0.72)$) {\textbf{\texttt{virtual sequencer}}\\Coordena m\'ultiplas\\sequences entre agentes};
+
+  \node[vagt, text width=3.3cm] (agt) at ($(envbox.west)+(2.2,-0.1)$) {\textbf{Agente (1 por interface)}\\\texttt{sequencer} $\rightarrow$ \texttt{driver}\\(\textit{omitidos se PASSIVE})\\[2pt]\textbf{\texttt{monitor}} $\rightarrow$ \texttt{ap} (TLM)};
+
+  \node[vchk, text width=3.2cm] (sb) at ($(envbox.center)+(0.7,-0.1)$) {\textbf{\texttt{scoreboard}}\\Compara DUT vs.\\modelo (IDs de erro)};
+
+  \node[vref, text width=2.8cm] (gm) at ($(envbox.east)+(-1.75,0.65)$) {\textbf{Golden Model}\\Python (DPI-C)\\ou SV nativo};
+
+  \node[vpas, solid, text width=2.8cm] (cov) at ($(envbox.east)+(-1.75,-0.95)$) {\textbf{Cobertura}\\\texttt{covergroups}\\(fechamento IMC)};
+
+  \node[vblk, fill=white, text width=3.3cm, below=0.55cm of agt] (vif) {\textbf{Virtual Interfaces}\\Sinais + \textit{clocking blocks}};
+  \node[vdut, text width=3.6cm, right=1.4cm of vif] (dut) {\textbf{DUT (RTL)}\\Instanciado no \texttt{top\_tb}};
+
+  \draw[varr] (test) -- (vsqr);
+  \draw[varr] (vsqr.west) -| (agt.north);
+  \draw[varr] (agt.east) -- node[above, vlbl] {TLM \texttt{ap}} (sb.west);
+  \draw[vdarr] (agt.east) |- (cov.west);
+  \draw[vbi] (sb.east) -- (gm.west);
+  \draw[varr] (sb.south east) -- (cov.north west);
+  \draw[vbi] (agt.south) -- (vif.north);
+  \draw[vbi] (vif.east) -- (dut.west);
+\end{tikzpicture}%
+}
+\caption{Arquitetura gen\'erica TLM+UVM~1.2 compartilhada pelos seis dom\'inios de verifica\c{c}\~ao.}
+\label{fig:uvm_generic}
+\end{figure}
+
+A Tabela~\ref{tab:uvm_domains} resume o papel, os agentes, os \textit{Golden Models} e a rela\c{c}\~ao entre especifica\c{c}\~ao e implementa\c{c}\~ao de cada um dos seis ambientes em \texttt{tb/domain/}.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Vis\~ao Geral dos Seis Dom\'inios TLM+UVM~1.2 em \texttt{tb/domain/}}
+\label{tab:uvm_domains}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}L{2.8cm}L{3.1cm}L{4.2cm}L{3.3cm}L{3.1cm}@{}}
+\toprule
+\textbf{Dom\'inio} & \textbf{DUT} & \textbf{Agentes Principais} & \textbf{Golden Model} & \textbf{Testes / Covergroups} \\
+\midrule
+\path{core_rv32i_env} & \path{core_rv32i} & \texttt{imem}, \path{dmem_slave}, \texttt{irq}, \texttt{commit} (\texttt{bind}) & ISS Python (\path{rv32i_ref_model.py}) & 7 testes / 4 \textit{covergroups} \\
+\path{mfe_env} & \path{memory_front_end} & \path{core_dmem}, \path{ram_dp} (64~KB), \path{coproc_cfg_slave}, \path{dma_cfg}, \path{dma_axi_slave} & \path{mfe_ref_model.py} (decod.+arb.+RAM) & 6 testes / 3 \textit{covergroups} \\
+\path{dma_env} & \path{dma_controller} & \path{dma_cfg}, \path{dma_mem} (\path{dma_ram_model}), \path{dma_axi} & \path{dma_ref_model.py} (DMA por descritor) & 7 testes / 3 \textit{covergroups} \\
+\path{coproc_env} & \path{systolic_coprocessor} & \path{coproc_cfg}, \path{irq_monitor}, \path{dma_emu_agent} & \path{coproc_ref_model.py} (INT32+round) & 8 testes / 4 \textit{covergroups} \\
+\path{coproc_dma_env} & \texttt{coproc} + \texttt{dma} reais & \path{coproc_cfg}, \path{irq_monitor}, \path{dma_mem} (ativo), \path{dma_cfg}/\texttt{axi} (pass.) & \path{coproc_ref_model.py} (E2E) & 7 testes / 4 \textit{covergroups} \\
+\path{soc_top_env} & \path{soc_top} completo & Spec: todos passivos (\texttt{bind}); Impl.: \path{soc_mem} (ativo) + \path{soc_bus} (pass.) & \path{soc_ref_model.py} (E2E + bus) & Spec: 7 prog. / Impl.: 6 testes \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ------------------------------------------------------------------------------
+\subsection{\texttt{core\_rv32i\_env} -- Processador RISC-V RV32I}
+% ------------------------------------------------------------------------------
+
+\paragraph{Arquitetura e Escopo.}
+Verifica isoladamente o \path{core_rv32i} (pipeline de 5 est\'agios \path{IF/ID/EX/MEM/WB}, \textit{forwarding}, \textit{hazard control}, \texttt{Zicsr} e \path{irq_i}) em \textbf{lockstep no est\'agio WB}. Como erros em instru\c{c}\~oes ALU puras podem n\~ao aparecer nos pinos externos, a interface \path{core_commit_if} \'e acoplada internamente via diretiva \texttt{bind} (protegida por \texttt{`ifndef SYNTHESIS}), sem modificar o RTL sintetiz\'avel. A Figura~\ref{fig:env_core} ilustra a topologia do ambiente.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.6cm and 1.0cm]
+  \node[vdut, text width=2.9cm, minimum height=1.8cm] (dut) {\textbf{\texttt{core\_rv32i}}\\5 est\'agios + Zicsr\\+ Forward/Hazard};
+  \node[vagt, text width=2.5cm, left=1.1cm of dut, yshift=0.55cm] (imem) {\texttt{core\_imem\_agt}\\(Slave ao PC)};
+  \node[vagt, text width=2.5cm, left=1.1cm of dut, yshift=-0.55cm] (irq) {\texttt{core\_irq\_agt}\\(\texttt{irq\_i} ass\'inc.)};
+  \node[vagt, text width=2.9cm, right=1.1cm of dut] (dmem) {\texttt{core\_dmem\_slave}\\(RAM 64~KB + \textit{stalls})};
+  \node[vpas, text width=2.9cm, below=0.55cm of dut] (com) {\texttt{core\_commit\_mon}\\via \texttt{bind} (WB/CSRs)};
+
+  \node[vchk, text width=3.2cm, right=1.1cm of dmem] (sb) {\textbf{\texttt{core\_rv32i\_sb}}\\Lockstep WB +\\Stores + Traps};
+  \node[vref, text width=3.1cm, above=0.45cm of sb] (iss) {\textbf{ISS Python}\\(\texttt{rv32i\_ref\_model.py}\\via DPI-C)};
+  \node[vpas, solid, text width=2.6cm, below=0.45cm of sb] (cov) {\textbf{Cobertura}\\4 \textit{covergroups}};
+
+  \draw[vbi] (imem.east) -- ($(dut.west)+(0,0.55)$);
+  \draw[varr] (irq.east) -- ($(dut.west)+(0,-0.55)$);
+  \draw[vbi] (dut.east) -- (dmem.west);
+  \draw[vdarr] (dut.south) -- (com.north);
+  \draw[varr] (dmem.east) -- (sb.west);
+  \draw[varr] (com.east) -| ($(sb.south west)+(0.4,0)$);
+  \draw[varr] (imem.north) |- ++(0,0.45) -| ($(sb.north west)+(0.25,0)$);
+  \draw[vbi] (sb.north) -- (iss.south);
+  \draw[varr] (sb.south) -- (cov.north);
+\end{tikzpicture}%
+}
+\caption{Arquitetura do ambiente \texttt{core\_rv32i\_env} com valida\c{c}\~ao \textit{lockstep} via \texttt{bind} no est\'agio WB.}
+\label{fig:env_core}
+\end{figure}
+
+\paragraph{Modelo de Refer\^encia (DPI-C) e Regras de \textit{Scoreboard}.}
+O simulador \path{rv32i_ref_model.py} (encapsulado em \path{rv32i_dpi_wrapper.c}) exp\~oe \path{dpi_rv32i_reset()}, \path{dpi_rv32i_step(...)} e \path{dpi_rv32i_take_irq(...)}, com alternativa nativa em SystemVerilog (\path{+define+CORE_NO_DPI}). A cada ciclo com \texttt{valid\_i = 1} ou \texttt{trap\_i = 1} (bolhas e \textit{flushes} s\~ao filtrados), o \textit{scoreboard} verifica: (i) \texttt{pc} contra \path{expected_pc}; (ii) \path{rd_we}, \path{rd_addr}, \path{rd_wdata} (protegendo \texttt{x0}); (iii) escritas em CSRs (\texttt{mstatus}, \texttt{mie}, \texttt{mtvec}, \texttt{mepc}, \texttt{mcause}, \texttt{mip} R/O); (iv) ordem de \textit{trap} (\texttt{mcause = 0x8000\_000B}, \texttt{mepc} e retorno via \texttt{MRET}); e (v) cruzamento de \textit{stores} (\texttt{SB/SH/SW}) no \path{ap_dmem}.
+
+\paragraph{Cobertura Funcional e Plano de Testes.}
+A Tabela~\ref{tab:cov_core} lista os quatro \textit{covergroups} (meta 100\%). Os sete testes s\~ao: \texttt{core\_rv32i\_sanity\_test}, \texttt{isa\_directed\_test}, \texttt{branch\_jump\_test}, \texttt{hazard\_fwd\_test} (cadeias RAW + \textit{stalls} de 35\% na DMEM), \texttt{zicsr\_test}, \texttt{irq\_test} (mascarada vs. atendida) e \texttt{random\_test}.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Plano de Cobertura Funcional de \texttt{core\_rv32i\_env} (Meta: 100\%)}
+\label{tab:cov_core}
+\begin{tabular}{@{}lp{11.5cm}@{}}
+\toprule
+\textbf{Covergroup} & \textbf{Coverpoints e Cen\'arios Obrigat\'orios} \\
+\midrule
+\texttt{cg\_isa\_groups} & \texttt{cp\_opcode} (R/I/Load/Store/Branch/LUI/AUIPC/JAL/JALR/SYS), \texttt{cp\_r\_ops}, \texttt{cp\_i\_alu\_ops}, \texttt{cp\_mem\_ops} + \texttt{addr[1:0]}, \texttt{cp\_branch\_ops} $\times$ \textit{taken/not taken}, \texttt{cp\_csr\_ops} e \texttt{cp\_csr\_addr} \\
+\texttt{cg\_operands} & \texttt{cp\_rd\_zero} (\texttt{x0} vs. \texttt{rd != 0}) e \texttt{cp\_alu\_corners} (\texttt{0}, \texttt{1}, \texttt{-1}, \texttt{MAX\_POS}, \texttt{MIN\_NEG}, \texttt{shamt} $\in\{0,1,15,31\}$) \\
+\texttt{cg\_hazards} & \texttt{cp\_fwd\_paths} (\texttt{EX->EX}, \texttt{MEM->EX}), \texttt{cp\_load\_use} e \texttt{cp\_dmem\_stall} (1--5 ciclos em Load/Store) \\
+\texttt{cg\_irq\_zicsr} & \texttt{cp\_irq\_state} (atendida, mascarada por \texttt{MIE=0} ou \texttt{MEIE=0}) e \texttt{cp\_irq\_cycle} (ALU, Load/Store, Branch/JAL) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textit{Nota de implementa\c{c}\~ao vs. especifica\c{c}\~ao:} a especifica\c{c}\~ao menciona \texttt{CSRRC}/\texttt{CSRRCI}, por\'em o RTL implementado (\texttt{control\_unit.v}/\texttt{csr\_unit.v}) suporta \texttt{CSRRW}/\texttt{CSRRS}/\texttt{CSRRWI}/\texttt{CSRRSI}/\texttt{MRET}; o ambiente em \texttt{tb/domain/core\_rv32i\_env/} acompanha fielmente o RTL real e implementa um \textit{shadow pipeline} no \texttt{bind} (validado localmente com 27 \textit{commits} + 1 \textit{trap}, 0 diverg\^encias), al\'em da flag \texttt{+CORE\_INJECT\_ERR} para autodiagn\'ostico do \textit{scoreboard}.
+
+% ------------------------------------------------------------------------------
+\subsection{\texttt{mfe\_env} -- Subsistema Memory Front-End}
+% ------------------------------------------------------------------------------
+
+\paragraph{Arquitetura e Escopo.}
+Verifica de forma integrada (e isolada da CPU) o \texttt{memory\_front\_end}: \texttt{memory\_decoder}, \texttt{ram\_read\_latency\_adapter}, \texttt{bus\_arbiter} e \texttt{dma\_controller}. Adotou-se a \textbf{Op\c{c}\~ao A} da especifica\c{c}\~ao: modelar a RAM compartilhada por um agente reativo dual-port (\texttt{ram\_dp\_agent}) de 64~KB (\textit{read-first}), reutiliz\'avel como \texttt{UVM\_PASSIVE} no topo. Todos os cinco agentes suportam altern\^ancia \texttt{ACTIVE}/\texttt{PASSIVE} (Figura~\ref{fig:env_mfe}).
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.55cm and 0.95cm]
+  \node[vdut, text width=3.4cm, minimum height=2.2cm] (dut) {\textbf{\texttt{memory\_front\_end}}\\Decoder + Latency Adapt.\\+ Bus Arbiter + DMA};
+  \node[vagt, text width=2.45cm, left=1.0cm of dut, yshift=0.6cm] (core) {\texttt{core\_dmem\_agt}\\(Master)};
+  \node[vagt, text width=2.45cm, left=1.0cm of dut, yshift=-0.6cm] (dcfg) {\texttt{dma\_cfg\_agt}\\(Master)};
+  \node[vagt, text width=2.6cm, right=1.0cm of dut, yshift=0.65cm] (ccfg) {\texttt{coproc\_cfg\_slave}\\(MMIO + \textit{wait states})};
+  \node[vagt, text width=2.6cm, right=1.0cm of dut, yshift=-0.65cm] (axi) {\texttt{dma\_axi\_slave}\\(AXI4-Lite + erro)};
+  \node[vagt, text width=3.4cm, below=0.55cm of dut] (ram) {\texttt{ram\_dp\_agent} (Reativo 64~KB)\\Porta A (Core) $\mid$ Porta B (DMA)};
+
+  \node[vchk, text width=3.1cm, right=1.0cm of ccfg, yshift=-0.65cm] (sb) {\textbf{\texttt{mfe\_scoreboard}}\\DEC, OOM, ARB,\\RAM, MMIO, DMA};
+  \node[vref, text width=2.4cm, above=0.45cm of sb] (gm) {\texttt{mfe\_ref\_model.py}\\(DPI-C / SV)};
+  \node[vpas, solid, text width=2.4cm, below=0.45cm of sb] (cov) {\textbf{\texttt{mfe\_coverage}}\\3 \textit{covergroups}};
+
+  \draw[vbi] (core.east) -- ($(dut.west)+(0,0.6)$);
+  \draw[vbi] (dcfg.east) -- ($(dut.west)+(0,-0.6)$);
+  \draw[vbi] ($(dut.east)+(0,0.65)$) -- (ccfg.west);
+  \draw[vbi] ($(dut.east)+(0,-0.65)$) -- (axi.west);
+  \draw[vbi] ($(dut.south)+(-0.8,0)$) -- node[left, vlbl] {A} ($(ram.north)+(-0.8,0)$);
+  \draw[vbi] ($(dut.south)+(0.8,0)$) -- node[right, vlbl] {B} ($(ram.north)+(0.8,0)$);
+  \draw[varr] (ccfg.east) -- ($(sb.west)+(0,0.2)$);
+  \draw[varr] (axi.east) -- ($(sb.west)+(0,-0.2)$);
+  \draw[varr] (ram.east) -| ($(sb.south west)+(0.4,0)$);
+  \draw[vbi] (sb.north) -- (gm.south);
+  \draw[varr] (sb.south) -- (cov.north);
+\end{tikzpicture}%
+}
+\caption{Arquitetura do ambiente \texttt{mfe\_env} com agente reativo dual-port (\texttt{ram\_dp\_agent}) de 64~KB.}
+\label{fig:env_mfe}
+\end{figure}
+
+\paragraph{Modelo DPI-C, Regras e IDs de Erro.}
+O modelo \path{mfe_ref_model.py} oferece \path{dpi_mfe_decode_addr}, \path{dpi_mfe_check_arbiter}, \path{dpi_mfe_mem_write/read} e \path{dpi_mfe_check_coproc_mmio} (com alternativa \path{+define+MFE_NO_DPI}). Os IDs de erro do \path{mfe_scoreboard} cobrem cinco grupos: \texttt{DEC\_*} (roteamento exclusivo RAM vs. MMIO sem vazamentos), \texttt{OOM\_*} (acessos fora do mapa retornam \texttt{ready=1}, \path{addr_err=1}, \texttt{rdata=0}), \texttt{ARB\_*} (proibi\c{c}\~ao absoluta de escrita simult\^anea em Portas A e B no mesmo \texttt{addr[15:2]}; \textit{stall} no Core se e somente se conflito \textit{Write-Write}), \path{RAM_A/B_RDATA}/\path{CORE_LD_RDATA}/\path{MMIO_REF} (integridade \textit{read-first} e \textit{byte-enable}) e \path{DMA_XPORT}/\path{DMA_BE}/\path{AXI_STRB}/\texttt{PENDING}.
+
+\paragraph{Cobertura e Testes.}
+Os tr\^es \textit{covergroups} s\~ao: \texttt{cg\_decoder} (regi\~oes RAM/MMIO/\texttt{OUT\_OF\_MAP} $\times$ \texttt{we} $\times$ \texttt{SW/SH/SB}), \texttt{cg\_arbiter} (cen\'arios de concorr\^encia, \textit{stalls} 0 vs. $\ge 1$, conflito \textit{Write-Write} com \texttt{SW/SH/SB}) e \texttt{cg\_mfe\_dma} (\texttt{DIR=0/1} concorrente com Core). Os seis testes planejados e implementados s\~ao: \texttt{mfe\_decoder\_sanity\_test}, \texttt{mfe\_out\_of\_map\_test}, \texttt{mfe\_arbiter\_conflict\_test}, \texttt{mfe\_dual\_port\_parallel\_test}, \texttt{mfe\_byte\_enable\_test} e \texttt{mfe\_random\_stress\_test}. Localmente, compilou sem erros/avisos no \texttt{slang} (IEEE 1800.2-2020) com autoteste DPI-C aprovado e lat\^encias medidas no Icarus Verilog (\texttt{AXI\_RD}$\rightarrow$\texttt{RAM\_B WR}: +2 ciclos; \texttt{AXI\_WR}$\rightarrow$\texttt{RAM\_B RD}: +3 ciclos; Core RAM load: 2 ciclos).
+
+% ------------------------------------------------------------------------------
+\subsection{\texttt{dma\_env} -- Controlador DMA Gen\'erico}
+% ------------------------------------------------------------------------------
+
+\paragraph{Arquitetura e Escopo.}
+Verifica isoladamente o \texttt{dma\_controller} em ambos os sentidos (\texttt{DIR=0/1}), ambos os modos de endere\c{c}o AXI (\texttt{AXI\_INC=0/1}), diferentes comprimentos (\texttt{XFER\_LEN}), \textit{back-pressure} na mem\'oria e nos cinco canais AXI4-Lite, erros (\texttt{BRESP}/\texttt{RRESP=SLVERR}, \texttt{START} durante \texttt{BUSY}) e \texttt{SOFT\_RST}. A Figura~\ref{fig:env_dma} mostra os tr\^es agentes reutiliz\'aveis (\texttt{dma\_cfg}, \texttt{dma\_mem} com \texttt{dma\_ram\_model} e \texttt{dma\_axi}).
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.9\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.6cm and 1.1cm]
+  \node[vdut, text width=2.9cm, minimum height=1.6cm] (dut) {\textbf{\texttt{dma\_controller}}\\Regs + FSM (7 est.)\\+ AddrGen + IFs};
+  \node[vagt, text width=2.4cm, left=1.1cm of dut] (cfg) {\texttt{dma\_cfg\_agt}\\(\texttt{ACT}/\texttt{PASS})};
+  \node[vagt, text width=2.6cm, right=1.1cm of dut, yshift=0.45cm] (mem) {\texttt{dma\_mem\_agt}\\(\texttt{dma\_ram\_model})};
+  \node[vagt, text width=2.6cm, right=1.1cm of dut, yshift=-0.45cm] (axi) {\texttt{dma\_axi\_agt}\\(Slave AXI4-Lite)};
+
+  \node[vchk, text width=2.9cm, below=0.75cm of dut] (sb) {\textbf{\texttt{dma\_scoreboard}}\\Confere cada palavra\\e \texttt{STATUS}/\texttt{XFER\_CNT}};
+  \node[vref, text width=2.4cm, left=1.0cm of sb] (gm) {\texttt{dma\_ref\_model.py}\\(DPI-C)};
+  \node[vpas, solid, text width=2.4cm, right=1.0cm of sb] (cov) {\textbf{\texttt{dma\_coverage}}\\3 \textit{covergroups}};
+
+  \draw[vbi] (cfg.east) -- (dut.west);
+  \draw[vbi] ($(dut.east)+(0,0.45)$) -- (mem.west);
+  \draw[vbi] ($(dut.east)+(0,-0.45)$) -- (axi.west);
+  \draw[varr] (cfg.south) |- ($(sb.west)+(0,0.18)$);
+  \draw[varr] (mem.east) -- ++(0.35,0) |- ($(cov.east)+(0,0.2)$);
+  \draw[varr] (axi.south) |- ($(sb.east)+(0,0.15)$);
+  \draw[vbi] (gm.east) -- (sb.west);
+  \draw[varr] (sb.east) -- (cov.west);
+\end{tikzpicture}%
+}
+\caption{Arquitetura do ambiente \texttt{dma\_env} para verifica\c{c}\~ao isolada do controlador DMA gen\'erico.}
+\label{fig:env_dma}
+\end{figure}
+
+\paragraph{Transa\c{c}\~oes, DPI-C, Cobertura e Testes.}
+O \textit{sequence item} de mem\'oria aplica \path{stall_cycles dist {0:=60, 1:=25, [2:5]:=15}}; o item AXI4-Lite aplica \path{resp dist {OKAY:=95, SLVERR:=5}} (for\c{c}ado para 100\% \texttt{SLVERR} no teste de erro) e atrasos independentes \path{aw/w/b/ar/r_delay} em \texttt{[0:4]}. O modelo \path{dma_ref_model.py} (via DPI-C) exp\~oe \path{dpi_dma_configure}, \path{dpi_dma_step_mem_read}, \path{dpi_dma_step_axi_write}, \path{dpi_dma_step_axi_read}, \path{dpi_dma_step_mem_write} e \path{dpi_dma_check_status}. A cobertura abrange \path{cg_dma_cfg} (\path{cp_dir}, \path{cp_axi_inc}, \path{cp_xfer_len} de 0 a 256, \path{cp_soft_rst} e cruzamento), \path{cg_dma_errors} (\texttt{BRESP/RRESP}, \texttt{START} com \texttt{BUSY}) e \path{cg_dma_stress} (\textit{stalls} RAM e \textit{back-pressure} nos 5 canais AXI). Os sete testes s\~ao: \path{dma_sanity_test}, \path{matrix_sizes_test}, \path{zero_len_test}, \path{backpressure_test}, \path{error_injection_test}, \path{soft_rst_test} e \path{random_test}.
+
+\noindent\textit{Nota de implementa\c{c}\~ao:} o script \path{tb/domain/dma_env/run_dma.sh} define por padr\~ao \path{RTL_DIR=../rtl} e referencia apenas \path{dma_controller.sv}; antes da execu\c{c}\~ao no servidor Xcelium, \'e necess\'ario apontar para \path{rtl/dma} e incluir os cinco subm\'odulos (\path{dma_regs.sv}, \path{dma_fsm.sv}, \path{dma_addr_gen.sv}, \path{dma_mem_if.sv} e \path{dma_axi_master.sv}).
+
+% ------------------------------------------------------------------------------
+\subsection{\texttt{coproc\_env} -- Coprocessador de Matriz Sist\'olica}
+% ------------------------------------------------------------------------------
+
+\paragraph{Arquitetura e Escopo.}
+Verifica isoladamente o \texttt{systolic\_coprocessor} parametrizado por \texttt{(ARRAY\_SIZE, ROUND\_MODE, SHIFT\_BITS)}. Adota \textbf{transa\c{c}\~oes separadas por interface} com \textit{sequence layering} em \textit{virtual sequence}, assegurando reuso integral dos agentes \texttt{coproc\_cfg\_agent} e \texttt{irq\_monitor}. Sem o DMA real, um agente reativo dedicado (\texttt{dma\_emu\_agent}) emula o escravo \texttt{dma\_cfg}, o mestre AXI4-Lite e uma mem\'oria pr\'opria, permitindo injetar \textit{wait states}, atrasos, acessos inv\'alidos e erros (Figura~\ref{fig:env_coproc}).
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.92\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.6cm and 1.1cm]
+  \node[vdut, text width=3.6cm, minimum height=1.8cm] (dut) {\textbf{\texttt{systolic\_coprocessor}}\\(\texttt{N}, \texttt{ROUND\_MODE},\\ \texttt{SHIFT\_BITS})};
+  \node[vagt, text width=2.5cm, left=1.1cm of dut] (cfg) {\texttt{coproc\_cfg\_agt}\\(MMIO \texttt{ACT}/\texttt{PASS})};
+  \node[vpas, text width=2.3cm, right=1.1cm of dut, yshift=0.5cm] (irq) {\texttt{irq\_monitor}\\(\texttt{irq\_o} passivo)};
+  \node[vagt, text width=3.4cm, below=0.55cm of dut] (emu) {\texttt{dma\_emu\_agent}\\(DMA Slave + AXI4-Lite\\Master + RAM pr\'opria)};
+
+  \node[vchk, text width=3.3cm, right=1.1cm of emu] (sb) {\textbf{\texttt{coproc\_scoreboard}}\\Ordem A$\rightarrow$B$\rightarrow$C, C vs. GM\\e timing de \texttt{irq\_o}};
+  \node[vref, text width=3.0cm, below=0.45cm of sb] (gm) {\texttt{coproc\_ref\_model.py}\\(MAC 64b, trunc/round)};
+  \node[vpas, solid, text width=2.9cm, left=1.0cm of gm] (cov) {\textbf{\texttt{coproc\_cov\_collect}}\\4 \textit{covergroups}};
+
+  \draw[vbi] (cfg.east) -- (dut.west);
+  \draw[varr] ($(dut.east)+(0,0.5)$) -- (irq.west);
+  \draw[varr] ($(dut.south)+(-0.7,0)$) -- node[left, vlbl] {\texttt{dma\_cfg}} ($(emu.north)+(-0.7,0)$);
+  \draw[vbi] ($(dut.south)+(0.7,0)$) -- node[right, vlbl] {AXI4-Lite} ($(emu.north)+(0.7,0)$);
+  \draw[varr] (irq.east) -| ($(sb.north)+(0.4,0)$);
+  \draw[varr] (emu.east) -- (sb.west);
+  \draw[varr] (cfg.south) |- ($(cov.west)+(0,0.1)$);
+  \draw[vbi] (sb.south) -- (gm.north);
+  \draw[varr] (sb.south west) -- (cov.north east);
+\end{tikzpicture}%
+}
+\caption{Arquitetura do ambiente \texttt{coproc\_env} com agente reativo \texttt{dma\_emu\_agent}.}
+\label{fig:env_coproc}
+\end{figure}
+
+\paragraph{Regras de \textit{Scoreboard}, Cobertura e Testes.}
+O \textit{scoreboard} imp\~oe ordem estrita \path{DMA_A} $\rightarrow$ \path{DMA_B} $\rightarrow$ \path{DMA_C} e valida que \path{irq_o} sobe \textbf{estritamente ap\'os} o fim de \path{DMA_C} (medido no RTL: 3 ciclos ap\'os o W1C de \path{DMA_C}), nunca com \texttt{IRQ\_EN=0}, e cai ap\'os W1C em \path{STATUS.DONE}. Os IDs de erro s\~ao \texttt{REGS}, \path{DMA_PROG/ORDER/W1C/IDLE/RST}, \path{AXI_RESP/COUNT}, \path{COPROC_AB/C}, \path{E2E_C}, \path{IRQ_EARLY/MASK/TIMING/MISSING/FALL/SPUR} e \texttt{PENDING}. Os quatro \textit{covergroups} s\~ao \path{cg_coproc_cfg}, \path{cg_arith_signed} (cruzamento 3$\times$3 de sinais, extremos e bit de guarda), \path{cg_axi_protocol} e \path{cg_irq_flow}. Os oito testes s\~ao: \texttt{sanity}, \path{signed_corners}, \path{round_vs_trunc}, \path{irq_timing}, \path{back_to_back}, \path{axi_stress}, \path{error_and_rst} e \texttt{random}.
+
+\paragraph{Valida\c{c}\~ao Local e Inje\c{c}\~ao de Defeitos.}
+O \texttt{coproc\_env} foi executado integralmente no \textbf{Verilator~5.054 + \texttt{uvm-verilator}} (8 testes $\times$ 5 configura\c{c}\~oes $\times$ 2 \textit{seeds}, todos \texttt{TEST PASS}) com o \textit{Golden Model} Python via DPI-C. Na campanha de inje\c{c}\~ao de defeitos em c\'opias do RTL, \textbf{todos os 10 defeitos foram detectados} automaticamente (Tabela~\ref{tab:coproc_mutants}).
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Campanha de Inje\c{c}\~ao de Defeitos no RTL Validada em \texttt{coproc\_env} (Verilator~5.054)}
+\label{tab:coproc_mutants}
+\begin{tabular}{@{}p{5.8cm}p{4.0cm}p{4.5cm}@{}}
+\toprule
+\textbf{Defeito Injetado no RTL} & \textbf{Teste que Capturou} & \textbf{IDs Disparados} \\
+\midrule
+PE multiplica sem sinal (\texttt{SHIFT\_BITS=4}) & \texttt{signed\_corners} & \texttt{COPROC\_C}, \texttt{E2E\_C} \\
+\texttt{irq\_o} ignora \texttt{IRQ\_EN} & \texttt{irq\_timing} & \texttt{IRQ\_MASK} \\
+\texttt{DONE} sobe antes do DMA de $C$ & \texttt{sanity} & \texttt{IRQ\_EARLY}, \texttt{E2E\_C} \\
+\texttt{XFER\_LEN = N$^2 - 1$} & \texttt{sanity} & \texttt{DMA\_PROG}, \texttt{AXI\_COUNT}, \texttt{COPROC\_AB} \\
+Endere\c{c}o AXI inv\'alido responde \texttt{OKAY} & \texttt{axi\_stress} & \texttt{AXI\_RESP} \\
+W1C n\~ao limpa \texttt{DONE} & \texttt{sanity} & \texttt{REGS}, \texttt{IRQ\_FALL} \\
+\textit{Skew} de $B$ transposto & \texttt{sanity} & \texttt{COPROC\_C}, \texttt{E2E\_C} \\
+\texttt{SOFT\_RST} n\~ao chega ao DMA & \texttt{error\_and\_rst} & \texttt{DMA\_RST} \\
+\texttt{START} com \texttt{BUSY} n\~ao seta \texttt{ERR} & \texttt{error\_and\_rst} & \texttt{REGS} \\
+Fase $B$ usa \texttt{ADDR\_A} & \texttt{sanity} & \texttt{DMA\_PROG} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ------------------------------------------------------------------------------
+\subsection{\texttt{coproc\_dma\_env} -- Integra\c{c}\~ao Coprocessador + DMA}
+% ------------------------------------------------------------------------------
+
+\paragraph{Arquitetura e Escopo.}
+Conecta diretamente os dois m\'odulos RTL reais (\texttt{systolic\_coprocessor} e \texttt{dma\_controller}), sem \texttt{core\_rv32i} nem \texttt{bus\_arbiter}, para capturar \textit{deadlocks} de \textit{handshake} AXI4-Lite, desalinhamentos de \textit{polling}/W1C e propaga\c{c}\~ao de \textit{stalls} de mem\'oria. Reutiliza \texttt{coproc\_cfg\_agent} e \texttt{irq\_monitor} (de \texttt{coproc\_env}) e \texttt{dma\_mem\_agent} em modo \texttt{UVM\_ACTIVE} (64~KB + inje\c{c}\~ao de \textit{stalls}), mantendo \texttt{dma\_cfg} e \texttt{dma\_axi} como monitores \texttt{UVM\_PASSIVE} (Figura~\ref{fig:env_coproc_dma}).
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.55cm and 0.9cm]
+  \node[vdut, text width=3.2cm, minimum height=1.6cm] (cop) {\textbf{\texttt{u\_coproc}}\\\texttt{systolic\_coprocessor}};
+  \node[vdut, text width=2.6cm, minimum height=1.6cm, right=1.4cm of cop] (dma) {\textbf{\texttt{u\_dma}}\\\texttt{dma\_controller}};
+  \node[vagt, text width=2.4cm, left=0.95cm of cop] (cfg) {\texttt{coproc\_cfg\_agt}\\(\texttt{UVM\_ACTIVE})};
+  \node[vagt, text width=2.6cm, right=0.95cm of dma] (mem) {\texttt{dma\_mem\_agt}\\(RAM 64~KB + \textit{stall})};
+  \node[vpas, text width=2.3cm, below=0.55cm of cop] (irq) {\texttt{irq\_monitor}\\(\texttt{UVM\_PASSIVE})};
+  \node[vpas, text width=3.1cm, below=0.55cm of dma, xshift=-1.0cm] (pas) {\texttt{dma\_cfg}/\texttt{axi\_agt}\\(\texttt{UVM\_PASSIVE} + sonda)};
+  \node[vchk, text width=3.0cm, right=0.9cm of pas] (sb) {\textbf{\texttt{coproc\_dma\_sb}}\\E2E + \texttt{XPORT} vs.\\ \texttt{COPROC\_C} + IRQ};
+  \node[vref, text width=2.4cm, right=0.8cm of sb] (gm) {\texttt{coproc\_ref\_model}\\(DPI-C / SV)};
+
+  \draw[vbi] (cfg.east) -- (cop.west);
+  \draw[varr] ($(cop.east)+(0,0.38)$) -- node[above, vlbl] {\texttt{dma\_cfg\_if}} ($(dma.west)+(0,0.38)$);
+  \draw[vbi] ($(cop.east)+(0,-0.38)$) -- node[below, vlbl] {\texttt{dma\_axi\_if}} ($(dma.west)+(0,-0.38)$);
+  \draw[vbi] (dma.east) -- (mem.west);
+  \draw[varr] (cop.south) -- (irq.north);
+  \draw[vdarr] ($(cop.east)!0.5!(dma.west)+(0,-0.38)$) |- (pas.north);
+  \draw[varr] (irq.south) |- ++(0,-0.22) -| ($(sb.south west)+(0.4,0)$);
+  \draw[varr] (pas.east) -- (sb.west);
+  \draw[varr] (mem.south) |- ($(sb.north)+(0,0.22)$) -- (sb.north);
+  \draw[vbi] (sb.east) -- (gm.west);
+\end{tikzpicture}%
+}
+\caption{Arquitetura do ambiente de integra\c{c}\~ao \texttt{coproc\_dma\_env} com isolamento passivo dos barramentos internos.}
+\label{fig:env_coproc_dma}
+\end{figure}
+
+\paragraph{Isolamento de Causa Raiz, Cobertura e Testes.}
+O \textit{scoreboard} alimenta o \path{coproc_ref_model.py} apenas com o que o DMA leu da RAM e valida cada palavra gravada em \path{ADDR_C} (\path{E2E_C}), cruzando passivamente RAM e AXI4-Lite para separar falhas do DMA (\texttt{XPORT}) de falhas do coprocessador (\path{COPROC_C}), al\'em de checar \texttt{WINDOW} (sem escrita fora de $[\text{ADDR\_C}, \text{ADDR\_C}+4N^2-4]$), \path{DMA_PROG/ORDER/ADDR/EXTRA/IDLE/RST}, \path{AXI_*}, \path{IRQ_EARLY} (medido no RTL: \path{irq_o} sobe 7 ciclos ap\'os a \'ultima escrita de $C$; janela adotada: 64), \path{DONE_EARLY} e \texttt{TIMEOUT}/\texttt{PENDING}. Os \textit{covergroups} s\~ao \path{cg_e2e_mem_layout} (disjunto, adjacente, \textit{in-place} e bordas da RAM), \path{cg_integ_stress}, \path{cg_integ_arith} e \path{cg_irq_e2e}. Os sete testes s\~ao: \texttt{sanity}, \texttt{inplace}, \path{mem_stall}, \path{back_to_back}, \path{soft_rst}, \path{signed_and_round} e \texttt{random}.
+
+\noindent\textit{Nota de implementa\c{c}\~ao:} o arquivo \path{tb/domain/coproc_dma_env/sim/files_reuse.f} aponta atualmente para \path{contract_stubs/*}; para a regress\~ao integrada no Xcelium, deve ser editado para referenciar os pacotes reais \path{dma_env_pkg} e \path{coproc_env_pkg} (este \'ultimo j\'a validado sem erros em compila\c{c}\~ao \texttt{slang}).
+
+% ------------------------------------------------------------------------------
+\subsection{\texttt{soc\_top\_env} -- Top-Level do SoC Completo}
+% ------------------------------------------------------------------------------
+
+\paragraph{Especifica\c{c}\~ao Original vs. Arquitetura Implementada.}
+O documento de especifica\c{c}\~ao (\path{especifica_o_de_verifica_o_tlm_uvm_top_level_do_soc.md}) descreve uma estrat\'egia guiada por programas no estilo \texttt{riscv-tests}, carregando \path{+IMEM_HEX} e \path{+DMEM_HEX}, com todos os agentes dos subdom\'inios instanciados em modo \path{UVM_PASSIVE} via \texttt{bind}, \textit{watchdog} de ciclos e sinaliza\c{c}\~ao em \path{TOHOST_ADDR = 0x0000_FFF0} (\texttt{0x1} = \texttt{PASS}, \texttt{(code<<1)|1} = \texttt{FAIL}) para sete programas (\path{prog_boot_rv32i}, \path{prog_matmul_irq}, \path{prog_matmul_polling}, \path{prog_matmul_chained}, \path{prog_arbiter_stress}, \path{prog_signed_round} e \path{prog_err_and_soft_rst}).
+
+A implementa\c{c}\~ao efetiva em \path{tb/domain/soc_top_env/} adota a \textbf{Alternativa A} prevista para integra\c{c}\~ao r\'apida com firmware gen\'erico (\path{firmware/soc_matmul.s}, montado via \path{asm.py}): o driver \path{soc_mem_agent} mant\'em \path{rst_n_i = 0}, carrega o firmware em \path{u_imem} e os par\^ametros (\path{0x0080..0x0090}) e matrizes $A, B$ em \path{u_dmem} por \textit{backdoor}, liberando o reset para que a pr\'opria CPU RV32I configure o coprocessador sem \textit{force} em registradores internos (Figura~\ref{fig:env_soc}).
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.55cm and 0.95cm]
+  \node[vdut, text width=4.0cm, minimum height=2.1cm] (dut) {\textbf{\texttt{soc\_top} (DUT)}\\ \texttt{u\_imem} $\leftrightarrow$ \texttt{u\_core} $\leftrightarrow$ \texttt{u\_mem\_fe}\\$\downarrow$ \texttt{u\_dmem} (64~KB) $\leftrightarrow$ \texttt{u\_coproc}\\(\texttt{ARRAY\_SIZE} $\in \{2,4,8\}$)};
+  \node[vagt, text width=2.8cm, left=1.0cm of dut] (mem) {\textbf{\texttt{soc\_mem\_agent}}\\Ativo: \textit{backdoor} sob\\reset + leitura final\\(\texttt{soc\_matmul.hex})};
+  \node[vpas, text width=2.9cm, below=0.55cm of dut] (bus) {\textbf{\texttt{soc\_bus\_agent}}\\Passivo: autonomia DMA,\\\texttt{addr\_err}, \texttt{irq\_o}, lat\^encia};
+  \node[vref, text width=2.8cm, right=1.0cm of dut, yshift=0.55cm] (ref) {\textbf{\texttt{soc\_ref\_model}}\\TLM + Python DPI-C\\(\texttt{soc\_ref\_model.py})};
+  \node[vchk, text width=2.8cm, right=1.0cm of dut, yshift=-0.55cm] (sb) {\textbf{\texttt{soc\_scoreboard}}\\C[i][j], sentinela,\\flags e autonomia DMA};
+  \node[vpas, solid, text width=2.6cm, below=0.55cm of sb] (cov) {\textbf{\texttt{soc\_coverage}}\\\texttt{cg\_soc\_ops}, \texttt{data}, \texttt{bus}};
+
+  \draw[vbi] (mem.east) -- (dut.west);
+  \draw[vdarr] (dut.south) -- (bus.north);
+  \draw[varr] (mem.north) |- ++(0,0.4) -| (ref.north);
+  \draw[varr] (ref.south) -- (sb.north);
+  \draw[varr] (bus.east) -| ($(sb.south west)+(0.45,0)$);
+  \draw[varr] (sb.south) -- (cov.north);
+\end{tikzpicture}%
+}
+\caption{Arquitetura implementada de \texttt{soc\_top\_env} (Alternativa A + firmware gen\'erico \texttt{soc\_matmul.s} + monitor passivo \texttt{soc\_bus\_agent}).}
+\label{fig:env_soc}
+\end{figure}
+
+\paragraph{Checagens, Cobertura e Testes.}
+Os IDs de erro do \path{soc_scoreboard} s\~ao: \path{SOC_SB_DATA} (compara\c{c}\~ao elemento a elemento de $C_{\text{obs}}$ vs. $C_{\text{exp}}$), \path{SOC_SB_FW} (t\'ermino \texttt{0x600D}), \path{SOC_SB_DIM} (\path{DIM_M == ARRAY_SIZE}), \path{SOC_SB_STAT} (limpeza \texttt{STATUS == 0}), \path{SOC_SB_MODE} (ISR vs. \textit{polling}), \path{SOC_SB_IRQ}, \path{SOC_SB_AERR}, \path{SOC_SB_SENT} (sentinela \texttt{0xDEADBEEF} intacta), \path{SOC_SB_DMA_AUT}/\path{BUS_ERR} (nenhuma escrita da CPU em $C$ ap\'os \texttt{START}) e \path{SOC_SB_PEND}/\texttt{EMPTY}. Os seis testes implementados s\~ao: \path{soc_sanity_identity_test}, \path{soc_corner_cases_test}, \path{soc_inplace_overlap_test}, \path{soc_addr_sweep_test}, \path{soc_back_to_back_test} e \path{soc_random_stress_test}. A cobertura \'e coletada em \path{cg_soc_ops}, \path{cg_soc_data} e \path{cg_soc_bus} (complementando o \textit{merge} multi-configura\c{c}\~ao de \path{cg_soc_config} e \textit{toggle} previsto na especifica\c{c}\~ao para o Cadence IMC).
+
+% ==============================================================================
+\section{Execu\c{c}\~ao, Automa\c{c}\~ao e Status de Valida\c{c}\~ao}
+% ==============================================================================
+
+Cada ambiente UVM traz scripts padronizados em \texttt{sim/run.sh} e \texttt{sim/regress.sh} (al\'em de \texttt{run\_dma.sh} no \texttt{dma\_env}) para compila\c{c}\~ao e regress\~ao no Cadence Xcelium, gera\c{c}\~ao de formas de onda SHM (SimVision) e consolida\c{c}\~ao de cobertura no Cadence IMC:
+
+\begin{itemize}
+    \item \textbf{Execu\c{c}\~ao unit\'aria:} \path{./sim/run.sh} \texttt{-t <teste> -S <seed> [-N <2|4|8>] [-c] [-w] [-d]} (em que \texttt{-c} habilita cobertura, \texttt{-w} ativa dump SHM e \texttt{-d} seleciona o modelo nativo em SV sem Python/DPI-C).
+    \item \textbf{Regress\~ao e fechamento IMC:} \path{./sim/regress.sh} \texttt{-c 1 2 3}, seguido por \texttt{imc -load} \path{sim/out/*/cov_work/scope/*} para \textit{merge} multi-\textit{seed} e multi-configura\c{c}\~ao.
+\end{itemize}
+
+A Tabela~\ref{tab:uvm_status} consolida rigorosamente o est\'agio atual de cada frente. Nenhum n\'umero de cobertura do Cadence IMC ou resultado do Xcelium \'e estimado ou preenchido artificialmente: as c\'elulas marcadas como \textit{[a preencher]} aguardam execu\c{c}\~ao no servidor com licen\c{c}a Cadence.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Status Atual de Valida\c{c}\~ao Local vs. Execu\c{c}\~ao Oficial no Servidor Cadence Xcelium / IMC}
+\label{tab:uvm_status}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}L{3.1cm}L{5.6cm}L{2.7cm}L{2.3cm}L{2.2cm}@{}}
+\toprule
+\textbf{Ambiente / Frente} & \textbf{Valida\c{c}\~ao Local Conclu\'ida} & \textbf{Xcelium (Regress\~ao)} & \textbf{Cob. Funcional (IMC)} & \textbf{Pend\^encia} \\
+\midrule
+Frente 1 (7 TBs + \path{tb_soc_top}) & \textbf{PASS} (Icarus Verilog + scripts Xcelium na apresent.) & \textbf{PASS} (slides 5--19) & N/A (sem UVM) & Arquivar PNGs \\
+\path{core_rv32i_env} & ISS Python + \textit{lockstep shadow pipeline} (27 commits + 1 trap, 0 erros) & \textit{[a preencher]} & \textit{[a preencher]} & Rodar \path{regress.sh} \\
+\path{mfe_env} & \texttt{slang} (0 erros/avisos) + DPI-C + lat\^encias RTL (\texttt{iverilog}) & \textit{[a preencher]} & \textit{[a preencher]} & Rodar \path{regress.sh} \\
+\path{dma_env} & Especificado e codificado & \textit{[a preencher]} & \textit{[a preencher]} & Ajustar \path{RTL_DIR} \\
+\path{coproc_env} & \textbf{TEST PASS} Verilator~5.054 (8 testes $\times$ 5 cfgs $\times$ 2 seeds) + 10 mutantes & \textit{[a preencher]} & 100\% bins ($N=4$, s1) & Merge Xcelium \\
+\path{coproc_dma_env} & \texttt{slang} OK + DPI-C + medi\c{c}\~ao de \textit{timing} RTL (\texttt{iverilog}) & \textit{[a preencher]} & \textit{[a preencher]} & Ligar \path{files_reuse.f} \\
+\path{soc_top_env} & Firmware \path{soc_matmul.s} + DPI-C validados ($N=2,4,8$) & \textit{[a preencher]} & \textit{[a preencher]} & Rodar \path{regress.sh} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\waveformbox{Resultados -- Ambientes UVM (Cadence Xcelium / IMC)}
+{Reservar para captura consolidada do relat\'orio de cobertura funcional e de \textit{toggle} ap\'os \textit{merge} no Cadence IMC das regress\~oes multi-\textit{seed} e multi-configura\c{c}\~ao ($N=2,4,8$; \texttt{ROUND\_MODE=0,1}), espelhando o slide final da apresenta\c{c}\~ao.}
+{Espa\c{c}o reservado para evid\^encia final de fechamento de cobertura UVM no Cadence IMC.}
+
+% ==============================================================================
+\section{Conclus\~ao e Pr\'oximos Passos}
+% ==============================================================================
+
+A estrat\'egia de verifica\c{c}\~ao em duas frentes permitiu validar rapidamente todos os m\'odulos RTL e a integra\c{c}\~ao \texttt{tb\_soc\_top} (com todos os testbenches da Frente~1 aprovados com zero erros), ao mesmo tempo em que estruturou seis ambientes TLM+UVM~1.2 completos, modulares e acoplados a modelos de refer\^encia em Python via DPI-C. Aspectos cr\'iticos de microarquitetura -- como a adapta\c{c}\~ao da lat\^encia s\'incrona de 1 ciclo da RAM, a prioridade do DMA em conflitos \textit{Write-Write}, a gera\c{c}\~ao de \texttt{irq\_o} estritamente p\'os-escrita de $C$, a autonomia do DMA sem escrita da CPU na regi\~ao de $C$ e a propaga\c{c}\~ao de \texttt{SOFT\_RST} -- foram cobertos por regras autom\'aticas de \textit{scoreboard}, com efic\'acia comprovada pela detec\c{c}\~ao de 10/10 defeitos injetados no \texttt{coproc\_env}.
+
+Para o encerramento formal do projeto no servidor Cadence, restam quatro passos objetivos:
+\begin{enumerate}
+    \item Ajustar \path{tb/domain/dma_env/run_dma.sh} para apontar \path{RTL_DIR} a \path{rtl/dma} e compilar os cinco subm\'odulos do DMA junto ao \path{dma_controller.sv}.
+    \item Substituir as refer\^encias a \path{contract_stubs/*} em \path{tb/domain/coproc_dma_env/sim/files_reuse.f} pelos pacotes reais \path{dma_env_pkg} e \path{coproc_env_pkg}.
+    \item Executar os scripts \texttt{regress.sh -c} dos seis dom\'inios no Cadence Xcelium (incluindo \texttt{ARRAY\_SIZE} $\in \{2,4,8\}$ e \texttt{ROUND\_MODE} $\in \{0,1\}$) e realizar o \textit{merge} de cobertura funcional e de \textit{toggle} no IMC.
+    \item Inserir as capturas finais de \textit{waveform} (SimVision/GTKWave) e de cobertura (IMC) nos quadros reservados, substituindo os marcadores \textit{[a preencher]} da Tabela~\ref{tab:uvm_status}.
+\end{enumerate}
+
+% ==============================================================================
+% REFERENCIAS BIBLIOGRAFICAS
+% ==============================================================================
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
